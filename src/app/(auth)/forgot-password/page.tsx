@@ -4,18 +4,16 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { forgotPasswordSchema, ForgotPasswordInput } from '@luvngift/shared';
-import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArrowLeft, MailCheck } from 'lucide-react';
 import {
-  AUTH_INPUT,
   AUTH_NARROW,
   AUTH_PRIMARY_BUTTON,
   AUTH_SECONDARY_BUTTON,
   AuthCard,
-  AuthField,
+  FloatingInput,
   AuthIcon,
 } from '@/components/auth/auth-shell';
 
@@ -48,9 +46,7 @@ export default function ForgotPasswordPage() {
       <div className="space-y-6">
         {!sent ? (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <AuthField id="email" label="Email" error={errors.email?.message}>
-              <Input id="email" {...register('email')} type="email" placeholder="you@example.com" autoComplete="email" className={AUTH_INPUT} />
-            </AuthField>
+            <FloatingInput id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
             <button type="submit" disabled={isPending} className={AUTH_PRIMARY_BUTTON}>
               {isPending ? 'Sending...' : 'Send reset link'}
             </button>

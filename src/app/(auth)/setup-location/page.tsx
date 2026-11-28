@@ -5,12 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { updateLocationSchema, UpdateLocationInput } from '@luvngift/shared';
 import { useSetLocation } from '@/hooks/use-user';
-import { Input } from '@/components/ui/input';
 import { MapPin } from 'lucide-react';
-import { AUTH_INPUT, AUTH_PRIMARY_BUTTON, AuthCard, AuthField } from '@/components/auth/auth-shell';
-
-const SELECT =
-  'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-sm sm:text-[13px] ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+import { AUTH_PRIMARY_BUTTON, AuthCard, FloatingInput, FloatingSelect } from '@/components/auth/auth-shell';
 
 const COUNTRIES = [
   { code: 'CA', name: 'Canada' },
@@ -102,61 +98,61 @@ export default function SetupLocationPage() {
           </p>
         </div>
 
-        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
           <div className={country && provinceOptions.length > 0 ? undefined : 'sm:col-span-2'}>
-            <AuthField id="buyerCountry" label="Country" error={errors.buyerCountry?.message}>
-              <select id="buyerCountry" {...register('buyerCountry')} onChange={handleCountryChange} className={SELECT}>
-                <option value="">Select country…</option>
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.name}</option>
-                ))}
-              </select>
-            </AuthField>
+            <FloatingSelect
+              id="buyerCountry"
+              label="Country"
+              error={errors.buyerCountry?.message}
+              {...register('buyerCountry')}
+              onChange={handleCountryChange}
+            >
+              <option value="">Select country…</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>{c.name}</option>
+              ))}
+            </FloatingSelect>
           </div>
 
           {/* Province / State — shown once country is selected */}
           {country && provinceOptions.length > 0 && (
-            <AuthField
+            <FloatingSelect
               id="buyerProvince"
-              label={
-                <>
-                  {provinceLabel}
-                  {country !== 'CA' && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
-                </>
-              }
+              label={country === 'CA' ? provinceLabel : `${provinceLabel} (optional)`}
               error={errors.buyerProvince?.message}
+              {...register('buyerProvince')}
             >
-              <select id="buyerProvince" {...register('buyerProvince')} className={SELECT}>
-                <option value="">Select {provinceLabel.toLowerCase()}…</option>
-                {provinceOptions.map((p) => (
-                  <option key={p.code} value={p.code}>{p.name}</option>
-                ))}
-              </select>
-            </AuthField>
+              <option value="">Select {provinceLabel.toLowerCase()}…</option>
+              {provinceOptions.map((p) => (
+                <option key={p.code} value={p.code}>{p.name}</option>
+              ))}
+            </FloatingSelect>
           )}
 
           <div className="sm:col-span-2">
-            <AuthField id="billingStreet" label="Street address" error={errors.billingStreet?.message}>
-              <Input id="billingStreet" {...register('billingStreet')} placeholder="123 Main St" autoComplete="street-address" className={AUTH_INPUT} />
-            </AuthField>
+            <FloatingInput
+              id="billingStreet"
+              label="Street address"
+              autoComplete="street-address"
+              error={errors.billingStreet?.message}
+              {...register('billingStreet')}
+            />
           </div>
 
-          <AuthField id="billingCity" label="City" error={errors.billingCity?.message}>
-            <Input id="billingCity" {...register('billingCity')} placeholder="Toronto" autoComplete="address-level2" className={AUTH_INPUT} />
-          </AuthField>
+          <FloatingInput
+            id="billingCity"
+            label="City"
+            autoComplete="address-level2"
+            error={errors.billingCity?.message}
+            {...register('billingCity')}
+          />
 
-          <AuthField
+          <FloatingInput
             id="billingPostalCode"
-            label={<>Postal / ZIP code <span className="font-normal text-muted-foreground">(optional)</span></>}
-          >
-            <Input
-              id="billingPostalCode"
-              {...register('billingPostalCode')}
-              placeholder={country === 'US' ? '10001' : country === 'GB' ? 'SW1A 1AA' : 'A1B 2C3'}
-              autoComplete="postal-code"
-              className={AUTH_INPUT}
-            />
-          </AuthField>
+            label="Postal / ZIP code (optional)"
+            autoComplete="postal-code"
+            {...register('billingPostalCode')}
+          />
         </div>
 
         <button type="submit" disabled={isPending || !country} className={AUTH_PRIMARY_BUTTON}>

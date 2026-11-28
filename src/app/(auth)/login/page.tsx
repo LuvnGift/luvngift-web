@@ -1,24 +1,22 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginInput } from '@luvngift/shared';
 import { useLogin } from '@/hooks/use-auth';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import {
-  AUTH_INPUT,
   AUTH_NARROW,
   AUTH_PRIMARY_BUTTON,
   AuthCard,
   AuthDivider,
-  AuthField,
+  FloatingInput,
+  FloatingPassword,
   GoogleButton,
-  PasswordInput,
 } from '@/components/auth/auth-shell';
 
 const TITLE = 'Welcome back';
@@ -28,7 +26,6 @@ const SUBTITLE = 'Sign in to your account';
 
 function LoginInner() {
   const searchParams = useSearchParams();
-  const [showPassword, setShowPassword] = useState(false);
   const { mutate: login, isPending, error } = useLogin({
     onError: (err: any) => {
       toast.error(err?.response?.data?.error?.message ?? 'Login failed. Check your credentials and try again.');
@@ -51,30 +48,22 @@ function LoginInner() {
     <AuthCard title={TITLE} subtitle={SUBTITLE} {...AUTH_NARROW} panel="login">
       <div className="space-y-5">
         <form onSubmit={handleSubmit((data) => login(data))} method="post" className="space-y-5">
-          <AuthField id="email" label="Email" error={errors.email?.message}>
-            <Input id="email" {...register('email')} type="email" placeholder="you@example.com" autoComplete="email" className={AUTH_INPUT} />
-          </AuthField>
+          <FloatingInput id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
 
-          <AuthField
-            id="password"
-            label="Password"
-            error={errors.password?.message}
-            action={
+          <div className="space-y-1.5">
+            <FloatingPassword
+              id="password"
+              label="Password"
+              autoComplete="current-password"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <div className="text-right">
               <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline underline-offset-2">
                 Forgot password?
               </Link>
-            }
-          >
-            <PasswordInput
-              id="password"
-              shown={showPassword}
-              onToggle={() => setShowPassword((s) => !s)}
-              placeholder="Your password"
-              autoComplete="current-password"
-              className={AUTH_INPUT}
-              {...register('password')}
-            />
-          </AuthField>
+            </div>
+          </div>
 
           {error && (
             <p className="text-center text-sm text-destructive" role="alert">
