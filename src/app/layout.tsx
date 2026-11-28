@@ -7,6 +7,7 @@ import { CookieConsentBanner } from '@/components/layout/cookie-consent-banner';
 import { AccountDeletedNotice } from '@/components/layout/account-deleted-notice';
 import { ConsentedAnalytics } from '@/components/layout/consented-analytics';
 import { StagingBanner } from '@/components/layout/staging-banner';
+import { MarketingOptInPrompt } from '@/components/marketing/marketing-opt-in-prompt';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -83,7 +84,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <StagingBanner />
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          {/* Client-only, renders nothing until a signed-in customer has never answered: no build cost. */}
+          <MarketingOptInPrompt />
+        </Providers>
         <Toaster richColors position="top-right" />
         <CookieConsentBanner />
         <AccountDeletedNotice />
