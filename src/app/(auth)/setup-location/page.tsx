@@ -5,11 +5,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { updateLocationSchema, UpdateLocationInput } from '@luvngift/shared';
 import { useSetLocation } from '@/hooks/use-user';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin } from 'lucide-react';
+import { AUTH_INPUT, AUTH_PRIMARY_BUTTON, AuthCard, AuthField } from '@/components/auth/auth-shell';
+
+const SELECT =
+  'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-sm sm:text-[13px] ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const COUNTRIES = [
   { code: 'CA', name: 'Canada' },
@@ -87,118 +88,81 @@ export default function SetupLocationPage() {
     country === 'GB' ? 'Region' : 'State';
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="text-center">
-        <div className="flex justify-center mb-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <MapPin className="h-6 w-6 text-primary" />
-          </div>
+    <AuthCard
+      title="Your billing address"
+      subtitle="Your home address, not the delivery destination in Nigeria."
+      panel="location"
+    >
+      <form onSubmit={handleSubmit((data) => setLocation(data))} className="space-y-5">
+        <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-[13px] text-muted-foreground">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p>
+            Your country sets the currency you pay in. No sales tax is added to any order, because your
+            gift is delivered in Nigeria.
+          </p>
         </div>
-        <CardTitle className="text-2xl">Your billing address</CardTitle>
-        <CardDescription>
-          We use this to calculate the correct taxes on your orders. This is your home address,
-          not the delivery destination in Nigeria.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit((data) => setLocation(data))} className="space-y-4">
-          {/* Country */}
-          <div className="space-y-1.5">
-            <Label htmlFor="buyerCountry">Country</Label>
-            <select
-              id="buyerCountry"
-              {...register('buyerCountry')}
-              onChange={handleCountryChange}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <option value="">Select country…</option>
-              {COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>{c.name}</option>
-              ))}
-            </select>
-            {errors.buyerCountry && (
-              <p className="text-destructive text-xs">{errors.buyerCountry.message}</p>
-            )}
-          </div>
 
-          {/* Street */}
-          <div className="space-y-1.5">
-            <Label htmlFor="billingStreet">Street address</Label>
-            <Input
-              id="billingStreet"
-              {...register('billingStreet')}
-              placeholder="123 Main St"
-            />
-            {errors.billingStreet && (
-              <p className="text-destructive text-xs">{errors.billingStreet.message}</p>
-            )}
-          </div>
-
-          {/* City */}
-          <div className="space-y-1.5">
-            <Label htmlFor="billingCity">City</Label>
-            <Input
-              id="billingCity"
-              {...register('billingCity')}
-              placeholder="Toronto"
-            />
-            {errors.billingCity && (
-              <p className="text-destructive text-xs">{errors.billingCity.message}</p>
-            )}
+        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+          <div className={country && provinceOptions.length > 0 ? undefined : 'sm:col-span-2'}>
+            <AuthField id="buyerCountry" label="Country" error={errors.buyerCountry?.message}>
+              <select id="buyerCountry" {...register('buyerCountry')} onChange={handleCountryChange} className={SELECT}>
+                <option value="">Select country…</option>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.name}</option>
+                ))}
+              </select>
+            </AuthField>
           </div>
 
           {/* Province / State — shown once country is selected */}
           {country && provinceOptions.length > 0 && (
-            <div className="space-y-1.5">
-              <Label htmlFor="buyerProvince">
-                {provinceLabel}
-                {country !== 'CA' && <span className="text-muted-foreground ml-1">(optional)</span>}
-              </Label>
-              <select
-                id="buyerProvince"
-                {...register('buyerProvince')}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
+            <AuthField
+              id="buyerProvince"
+              label={
+                <>
+                  {provinceLabel}
+                  {country !== 'CA' && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
+                </>
+              }
+              error={errors.buyerProvince?.message}
+            >
+              <select id="buyerProvince" {...register('buyerProvince')} className={SELECT}>
                 <option value="">Select {provinceLabel.toLowerCase()}…</option>
                 {provinceOptions.map((p) => (
                   <option key={p.code} value={p.code}>{p.name}</option>
                 ))}
               </select>
-              {errors.buyerProvince && (
-                <p className="text-destructive text-xs">{errors.buyerProvince.message}</p>
-              )}
-              {country === 'CA' && (
-                <p className="text-xs text-muted-foreground">
-                  Your gift is delivered in Nigeria, so no Canadian sales tax is added.
-                </p>
-              )}
-            </div>
+            </AuthField>
           )}
 
-          {/* Postal code */}
-          <div className="space-y-1.5">
-            <Label htmlFor="billingPostalCode">
-              Postal / ZIP code
-              <span className="text-muted-foreground ml-1">(optional)</span>
-            </Label>
+          <div className="sm:col-span-2">
+            <AuthField id="billingStreet" label="Street address" error={errors.billingStreet?.message}>
+              <Input id="billingStreet" {...register('billingStreet')} placeholder="123 Main St" autoComplete="street-address" className={AUTH_INPUT} />
+            </AuthField>
+          </div>
+
+          <AuthField id="billingCity" label="City" error={errors.billingCity?.message}>
+            <Input id="billingCity" {...register('billingCity')} placeholder="Toronto" autoComplete="address-level2" className={AUTH_INPUT} />
+          </AuthField>
+
+          <AuthField
+            id="billingPostalCode"
+            label={<>Postal / ZIP code <span className="font-normal text-muted-foreground">(optional)</span></>}
+          >
             <Input
               id="billingPostalCode"
               {...register('billingPostalCode')}
               placeholder={country === 'US' ? '10001' : country === 'GB' ? 'SW1A 1AA' : 'A1B 2C3'}
+              autoComplete="postal-code"
+              className={AUTH_INPUT}
             />
-          </div>
+          </AuthField>
+        </div>
 
-          {country && country !== 'CA' && (
-            <p className="text-sm text-muted-foreground rounded-md bg-muted/50 p-3">
-              No tax will be applied to your orders.
-            </p>
-          )}
-
-          <Button type="submit" className="w-full" disabled={isPending || !country}>
-            {isPending ? 'Saving…' : 'Continue'}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+        <button type="submit" disabled={isPending || !country} className={AUTH_PRIMARY_BUTTON}>
+          {isPending ? 'Saving…' : 'Continue'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

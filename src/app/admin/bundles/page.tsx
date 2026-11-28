@@ -135,7 +135,11 @@ function BundleForm({
     useFieldArray({ control: form.control, name: 'faqs' });
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2 max-h-[70vh] overflow-y-auto pr-1">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 py-2 max-h-[75vh] overflow-y-auto pr-1">
+      {/* Large screens: details and price on the left, images and items on the right. */}
+      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
       {/* Occasion */}
       <div className="space-y-2">
         <Label>Occasion</Label>
@@ -167,6 +171,7 @@ function BundleForm({
           <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
         )}
       </div>
+      </div>
 
       {/* Description */}
       <div className="space-y-2">
@@ -194,7 +199,9 @@ function BundleForm({
           </p>
         )}
       </div>
+      </div>
 
+      <div className="space-y-4">
       {/* Images */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -300,10 +307,13 @@ function BundleForm({
           <p className="text-xs text-destructive">{(form.formState.errors.items as any).message}</p>
         )}
       </div>
+      </div>
+      </div>
 
       {/* SEO content (optional) */}
       <div className="rounded-lg border p-3 space-y-4">
         <p className="text-sm font-semibold">SEO content (public page)</p>
+        <div className="grid gap-4 lg:grid-cols-2">
 
         <div className="space-y-2">
           <Label>About this gift</Label>
@@ -350,6 +360,7 @@ function BundleForm({
               <Textarea {...form.register(`faqs.${idx}.answer`)} placeholder="Answer" rows={2} />
             </div>
           ))}
+        </div>
         </div>
       </div>
 
@@ -612,7 +623,7 @@ export default function AdminBundlesPage() {
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={(open) => (open ? setCreateOpen(true) : closeCreate())}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle>New Bundle</DialogTitle>
           </DialogHeader>
@@ -635,7 +646,7 @@ export default function AdminBundlesPage() {
 
       {/* Edit dialog */}
       <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle>Edit Bundle</DialogTitle>
           </DialogHeader>

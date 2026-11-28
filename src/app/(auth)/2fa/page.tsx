@@ -5,15 +5,13 @@ import { safeNextPath } from '@/lib/auth-redirect';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { verify2FASchema, Verify2FAInput } from '@luvngift/shared';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 import { toast } from 'sonner';
 import { ShieldCheck } from 'lucide-react';
 import { Suspense, useEffect } from 'react';
+import { AUTH_NARROW, AUTH_PRIMARY_BUTTON, AuthCard, AuthField, AuthIcon } from '@/components/auth/auth-shell';
 
 // useSearchParams needs a Suspense boundary on a prerendered page (Next 15).
 export default function TwoFactorPage() {
@@ -68,32 +66,29 @@ function TwoFactorForm() {
   };
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="text-center">
-        <ShieldCheck className="h-10 w-10 text-primary mx-auto mb-2" />
-        <CardTitle>Two-factor authentication</CardTitle>
-        <CardDescription>Enter the 6-digit code from your authenticator app.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="token">Authentication code</Label>
-            <Input
-              id="token"
-              {...register('token')}
-              placeholder="000000"
-              maxLength={6}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              className="text-center text-2xl tracking-widest"
-            />
-            {errors.token && <p className="text-destructive text-xs">{errors.token.message}</p>}
-          </div>
-          <Button type="submit" className="w-full" disabled={isSubmitting || !pendingTwoFactorToken}>
-            {isSubmitting ? 'Verifying...' : 'Verify'}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <AuthCard
+      title="Two-factor authentication"
+      subtitle="Enter the 6-digit code from your authenticator app."
+      {...AUTH_NARROW}
+      panel="secure"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <AuthIcon><ShieldCheck className="h-7 w-7" /></AuthIcon>
+        <AuthField id="token" label="Authentication code" error={errors.token?.message}>
+          <Input
+            id="token"
+            {...register('token')}
+            placeholder="000000"
+            maxLength={6}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            className="h-14 rounded-lg text-center text-2xl tracking-[0.5em]"
+          />
+        </AuthField>
+        <button type="submit" disabled={isSubmitting || !pendingTwoFactorToken} className={AUTH_PRIMARY_BUTTON}>
+          {isSubmitting ? 'Verifying...' : 'Verify'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }
