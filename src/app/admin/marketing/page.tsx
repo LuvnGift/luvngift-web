@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { PolicyNoticeCard } from './policy-notice-card';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -261,6 +262,8 @@ export default function AdminMarketingPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PolicyNoticeCard />
     </div>
   );
 }

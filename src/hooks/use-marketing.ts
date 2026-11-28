@@ -11,6 +11,7 @@ import type {
   MarketingIssue,
   MarketingIssuePreview,
   MarketingPreference,
+  PolicyNoticeStatus,
 } from '@luvngift/shared';
 
 const errorMessage = (err: any, fallback: string): string =>
@@ -106,3 +107,41 @@ export const useFunnel = (days = 30) =>
     queryFn: () => api.get('/api/v1/admin/metrics/funnel', { params: { days } }).then((r) => r.data.data),
     staleTime: 5 * 60 * 1000,
   });
+
+// ── The one-time Privacy Policy notice (a service email, not marketing) ──────
+
+const POLICY_NOTICE_KEY = ['admin', 'policy-notice'] as const;
+
+export const usePolicyNotice = () =>
+  useQuery<PolicyNoticeStatus>({
+    queryKey: POLICY_NOTICE_KEY,
+    queryFn: () => api.get('/api/v1/admin/marketing/policy-notice').then((r) => r.data.data),
+    // While a send runs, the count moves: refresh it so the card shows progress.
+    refetchInterval: (query) => (query.state.data?.running ? 5000 : false),
+  });
+
+export const usePolicyNoticePreview = (enabled: boolean) =>
+  useQuery<{ subject: string; html: string }>({
+    queryKey: [...POLICY_NOTICE_KEY, 'preview'],
+    queryFn: () => api.get('/api/v1/admin/marketing/policy-notice/preview').then((r) => r.data.data),
+    enabled,
+  });
+
+export const useSendPolicyNoticeTest = () =>
+  useMutation<{ sentTo: string }, Error, void>({
+    mutationFn: () => api.post('/api/v1/admin/marketing/policy-notice/test').then((r) => r.data.data),
+    onSuccess: ({ sentTo }) => toast.success(`Test sent to ${sentTo}`),
+    onError: (err) => toast.error(errorMessage(err, 'The test email could not be sent.')),
+  });
+
+export const useSendPolicyNotice = () => {
+  const qc = useQueryClient();
+  return useMutation<PolicyNoticeStatus, Error, void>({
+    mutationFn: () => api.post('/api/v1/admin/marketing/policy-notice/send').then((r) => r.data.data),
+    onSuccess: (data) => {
+      qc.setQueryData(POLICY_NOTICE_KEY, data);
+      toast.success(`Sending to ${data.remaining} customers. You can leave this page.`);
+    },
+    onError: (err) => toast.error(errorMessage(err, 'The notice could not be started.')),
+  });
+};
