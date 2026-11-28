@@ -101,6 +101,9 @@ export default function AdminAccessPage() {
         </div>
       )}
 
+      {/* Acting on access on the left; the trail of what admins did on the right. */}
+      <div className="grid items-start gap-6 xl:grid-cols-5">
+      <div className="space-y-6 xl:col-span-3">
       <Card>
         <CardContent className="space-y-4 p-6">
           <div>
@@ -245,9 +248,10 @@ export default function AdminAccessPage() {
           </p>
         </CardContent>
       </Card>
+      </div>
 
       {/* Audit trail */}
-      <Card>
+      <Card className="xl:sticky xl:top-6 xl:col-span-2">
         <CardContent className="p-6">
           <h2 className="flex items-center gap-2 font-semibold">
             <History className="h-4 w-4" />
@@ -262,7 +266,7 @@ export default function AdminAccessPage() {
               Nothing recorded yet. Entries appear here as admins act.
             </p>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y xl:max-h-[70vh] xl:overflow-y-auto xl:pr-2">
               {(audit?.data ?? []).map((entry: AuditEntry) => (
                 <div key={entry.id} className="py-3">
                   <p className="text-sm">{entry.summary}</p>
@@ -275,6 +279,7 @@ export default function AdminAccessPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

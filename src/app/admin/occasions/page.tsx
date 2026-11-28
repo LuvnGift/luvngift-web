@@ -276,7 +276,7 @@ export default function AdminOccasionsPage() {
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>New Occasion</DialogTitle>
           </DialogHeader>
@@ -296,7 +296,7 @@ export default function AdminOccasionsPage() {
 
       {/* Edit dialog */}
       <Dialog open={!!editTarget} onOpenChange={(open) => !open && setEditTarget(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Occasion</DialogTitle>
           </DialogHeader>
@@ -330,10 +330,18 @@ function OccasionFields({
 
   return (
     <>
-      <div className="space-y-2">
-        <Label>Name</Label>
-        <Input {...register('name')} placeholder="e.g. Birthday" />
-        {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label>Name</Label>
+          <Input {...register('name')} placeholder="e.g. Birthday" />
+          {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+        </div>
+
+        <div className="space-y-2">
+          <Label>Image URL (optional)</Label>
+          <Input {...register('image')} placeholder="https://..." />
+          {errors.image && <p className="text-xs text-destructive">{errors.image.message}</p>}
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -344,15 +352,12 @@ function OccasionFields({
         )}
       </div>
 
-      <div className="space-y-2">
-        <Label>Image URL (optional)</Label>
-        <Input {...register('image')} placeholder="https://..." />
-        {errors.image && <p className="text-xs text-destructive">{errors.image.message}</p>}
-      </div>
-
       <div className="rounded-lg border p-3 space-y-4">
         <p className="text-sm font-semibold">SEO content (public page)</p>
 
+        {/* Large screens: the page copy on the left, the FAQs on the right. */}
+        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
         <div className="space-y-2">
           <Label>Intro</Label>
           <Textarea
@@ -373,6 +378,7 @@ function OccasionFields({
             rows={4}
           />
           <p className="text-xs text-muted-foreground">One per line.</p>
+        </div>
         </div>
 
         <div className="space-y-2">
@@ -408,6 +414,7 @@ function OccasionFields({
               <Textarea {...register(`faqs.${idx}.answer`)} placeholder="Answer" rows={2} />
             </div>
           ))}
+        </div>
         </div>
       </div>
     </>

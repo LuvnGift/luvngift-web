@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
+import { takeGoogleOptIn } from '@/lib/google-signup-consent';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -27,7 +28,12 @@ export default function AuthCallbackPage() {
 
       try {
         // Exchange through the Next.js proxy → cookies are set first-party.
-        const r = await api.post('/api/v1/auth/oauth/exchange', { code });
+        // The sign-up page's marketing box, if it was ticked before Google.
+        const marketingOptIn = takeGoogleOptIn();
+        const r = await api.post('/api/v1/auth/oauth/exchange', {
+          code,
+          ...(marketingOptIn ? { marketingOptIn: true } : {}),
+        });
         const user = r.data.data.user;
         setUser(user);
 
