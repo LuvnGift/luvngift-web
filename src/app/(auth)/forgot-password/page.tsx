@@ -4,14 +4,20 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { forgotPasswordSchema, ForgotPasswordInput } from '@luvngift/shared';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MailCheck } from 'lucide-react';
+import {
+  AUTH_INPUT,
+  AUTH_NARROW,
+  AUTH_PRIMARY_BUTTON,
+  AUTH_SECONDARY_BUTTON,
+  AuthCard,
+  AuthField,
+  AuthIcon,
+} from '@/components/auth/auth-shell';
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
@@ -33,44 +39,40 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Reset password</CardTitle>
-        <CardDescription>
-          {sent
-            ? 'Check your inbox for a reset link.'
-            : 'Enter your email and we\'ll send a password reset link.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <AuthCard
+      title="Reset password"
+      subtitle={sent ? 'Check your inbox for a reset link.' : "Enter your email and we'll send a password reset link."}
+      {...AUTH_NARROW}
+      panel="password"
+    >
+      <div className="space-y-6">
         {!sent ? (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" {...register('email')} type="email" placeholder="you@example.com" />
-              {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
-            </div>
-            <Button type="submit" className="w-full" disabled={isPending}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <AuthField id="email" label="Email" error={errors.email?.message}>
+              <Input id="email" {...register('email')} type="email" placeholder="you@example.com" autoComplete="email" className={AUTH_INPUT} />
+            </AuthField>
+            <button type="submit" disabled={isPending} className={AUTH_PRIMARY_BUTTON}>
               {isPending ? 'Sending...' : 'Send reset link'}
-            </Button>
+            </button>
           </form>
         ) : (
-          <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground mb-4">
-              If an account exists with that email, you'll receive a reset link shortly.
+          <div className="space-y-5 text-center">
+            <AuthIcon tone="success"><MailCheck className="h-7 w-7" /></AuthIcon>
+            <p className="text-sm text-muted-foreground">
+              If an account exists with that email, you&apos;ll receive a reset link shortly.
             </p>
-            <Button variant="outline" className="w-full" onClick={() => setSent(false)}>
+            <button type="button" className={AUTH_SECONDARY_BUTTON} onClick={() => setSent(false)}>
               Try a different email
-            </Button>
+            </button>
           </div>
         )}
         <Link
           href="/login"
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="flex items-center justify-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4"
         >
-          <ArrowLeft className="h-3 w-3" /> Back to sign in
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to sign in
         </Link>
-      </CardContent>
-    </Card>
+      </div>
+    </AuthCard>
   );
 }

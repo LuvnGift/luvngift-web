@@ -148,8 +148,10 @@ function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
     run.mutate({ task: status.task, dryRun }, { onSuccess: (data) => setLatest(data) });
   };
 
+  const failedLast = Boolean(status.lastRun && !status.lastRun.ok);
+
   return (
-    <Card>
+    <Card className={failedLast ? 'border-red-300' : undefined}>
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -219,15 +221,31 @@ function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
 export default function AdminMaintenancePage() {
   const { data, isLoading, isError } = useMaintenanceStatus();
 
+  const tasks = data?.tasks ?? [];
+  const failed = tasks.filter((t) => t.lastRun && !t.lastRun.ok).length;
+  const healthy = tasks.filter((t) => t.lastRun?.ok).length;
+  const notYet = tasks.filter((t) => !t.lastRun).length;
+  // Failures first, so the one that needs attention is never below the fold.
+  const ordered = [...tasks].sort((a, b) => rank(a) - rank(b));
+
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-6xl">
       <div>
         <h1 className="text-2xl font-bold">Maintenance</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground max-w-3xl">
           Automated tasks that keep our privacy, refund and subscription promises. They run on their
           own — use this page to check they ran, or to run one now.
         </p>
       </div>
+
+      {data && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <SummaryTile label="Job queue" value={data.redisAvailable ? 'Connected' : 'Offline'} tone={data.redisAvailable ? 'good' : 'warn'} />
+          <SummaryTile label="Last run succeeded" value={String(healthy)} tone="good" />
+          <SummaryTile label="Last run failed" value={String(failed)} tone={failed > 0 ? 'bad' : 'muted'} />
+          <SummaryTile label="Not run yet" value={String(notYet)} tone="muted" />
+        </div>
+      )}
 
       {data && !data.redisAvailable && (
         <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
@@ -238,7 +256,31 @@ export default function AdminMaintenancePage() {
 
       {isLoading && <div className="flex justify-center py-10"><Spinner /></div>}
       {isError && <p className="text-sm text-destructive">Could not load maintenance status.</p>}
-      {data?.tasks.map((t) => <TaskCard key={t.task} status={t} />)}
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        {ordered.map((t) => <TaskCard key={t.task} status={t} />)}
+      </div>
+    </div>
+  );
+}
+
+function rank(t: MaintenanceTaskStatus) {
+  if (t.lastRun && !t.lastRun.ok) return 0;
+  if (!t.lastRun) return 1;
+  return 2;
+}
+
+const TONES = {
+  good: 'text-green-700',
+  warn: 'text-amber-700',
+  bad: 'text-red-700',
+  muted: 'text-foreground',
+} as const;
+
+function SummaryTile({ label, value, tone }: { label: string; value: string; tone: keyof typeof TONES }) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${TONES[tone]}`}>{value}</p>
     </div>
   );
 }
