@@ -15,7 +15,7 @@ import { CheckCircle2, ExternalLink, Pencil, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { BAND_LABELS, formatMoney } from '@luvngift/shared';
+import { BAND_LABELS, formatMoney, type OrderSplitView } from '@luvngift/shared';
 import { PayoutActionDialog, type PayoutActionTarget } from '@/components/admin/payout-action-dialog';
 import {
   ROLE_LABELS,
@@ -76,39 +76,72 @@ export function PartnersSection({ orderId }: { orderId: string }) {
 
 /**
  * What the partner is owed (goods + fee). Opens by itself on an order with no
- * line (a custom gift, or a bundle priced before goods were costed).
+ * line (a custom gift, or a bundle priced before goods were costed). The fee
+ * can be reduced or dropped before (or after) assigning: the partner's link and
+ * assignment message show whatever is saved here, and a partner who already
+ * holds the order is emailed and texted the change.
  */
 function AmountEditor({ data }: { data: OrderFulfilment }) {
   const save = useSetPartnerAmount(data.order.id);
   const current = data.lines.find((l) => l.role === 'FULFILMENT');
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(current ? String(current.amountNgn / 100) : '');
+  const [reason, setReason] = useState('');
   const empty = !current;
+  const holder = data.lines.find((l) => l.vendor)?.vendor?.name ?? null;
+  const bandLabel = `${BAND_LABELS[data.band]} band fee`;
+  // Today's band fee: the line snapshotted goods + the fee at checkout, so this is the usual split.
+  const withoutFee = current && current.amountNgn > data.bandFeeNgn ? current.amountNgn - data.bandFeeNgn : null;
 
   if (!empty && !open) {
     return (
-      <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(true)}>
-        <Pencil className="h-3 w-3 mr-1" /> Edit amount
-      </Button>
+      <div className="space-y-1">
+        <p className="text-xs text-muted-foreground">
+          Usually goods {withoutFee !== null ? nairaLabel(withoutFee) : '(not known)'} + {bandLabel} {nairaLabel(data.bandFeeNgn)}.
+        </p>
+        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(true)}>
+          <Pencil className="h-3 w-3 mr-1" /> Change the partner&apos;s pay
+        </Button>
+      </div>
     );
   }
   const amountNgn = toKobo(value || '0');
   const submit = async () => {
     if (amountNgn <= 0) return;
-    await save.mutateAsync(amountNgn);
+    await save.mutateAsync({ amountNgn, reason: reason.trim() || undefined });
     setOpen(false);
+    setReason('');
   };
   return (
     <div className="rounded-md border p-3 space-y-2">
       <p className="text-sm">
         {empty
-          ? `No partner amount on this order yet (a custom gift, or a bundle priced before its goods were costed). Set what the partner is paid: the goods plus the ${BAND_LABELS[data.band]} band fee (${nairaLabel(data.bandFeeNgn)}).`
-          : 'What the partner is paid for this order, goods + fee (₦):'}
+          ? `No partner amount on this order yet (a custom gift, or a bundle priced before its goods were costed). Set what the partner is paid: the goods plus the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`
+          : `What the partner is paid for this order, goods + fee (₦). Usually goods + the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`}
       </p>
-      <label className="text-xs space-y-1 block max-w-xs">
-        <span className="text-muted-foreground">Partner is owed (₦)</span>
-        <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs space-y-1 block w-40">
+          <span className="text-muted-foreground">Partner is owed (₦)</span>
+          <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+        {withoutFee !== null && (
+          <Button size="sm" variant="outline" className="h-9 text-xs" onClick={() => setValue(String(withoutFee / 100))}>
+            Exclude fee ({nairaLabel(withoutFee)})
+          </Button>
+        )}
+      </div>
+      <label className="text-xs space-y-1 block">
+        <span className="text-muted-foreground">Reason (kept in the audit log)</span>
+        <Input placeholder="e.g. Partner agreed to waive the fee for this order" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
       </label>
+      {current && amountNgn < current.amountNgn && amountNgn > 0 && (
+        <p className="text-xs text-amber-700">Paying less than goods + the band fee needs the partner&apos;s agreement (Vendor Agreement § 6).</p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {holder
+          ? `${holder} already has this order: they will be emailed and texted the new amount, and their link shows it.`
+          : 'The partner sees this amount in their assignment email, SMS and order link.'}
+      </p>
       <div className="flex gap-2">
         <Button size="sm" onClick={submit} disabled={amountNgn <= 0 || save.isPending}>{save.isPending ? <Spinner size="sm" /> : 'Save amount'}</Button>
         {!empty && <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
@@ -299,6 +332,7 @@ function OrderMoney({ orderId }: { orderId: string }) {
   const signed = (kobo: number) => `${kobo < 0 ? '−' : ''}${nairaLabel(Math.abs(kobo))}`;
   return (
     <div className="space-y-1.5 text-xs">
+      <SplitTable split={data.split} />
       <p className={heading}>Money in and out</p>
       <p>
         In: {formatMoney(moneyIn.totalMinor, moneyIn.currency)}
@@ -322,6 +356,41 @@ function OrderMoney({ orderId }: { orderId: string }) {
       ) : (
         <p className="text-muted-foreground">No margin estimate: it needs a paid order and a CAD funding record (Payouts → Reports).</p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Who gets what from this order, at today's rate. Works before a partner is
+ * assigned. The card fee is the Settings estimate and packaging is the
+ * bundle's or plan's current figure: neither is stored on the order.
+ */
+function SplitTable({ split }: { split: OrderSplitView }) {
+  const cur = split.currency;
+  const cell = (minor: number | null, ngn?: number | null) =>
+    minor === null ? '—' : `${formatMoney(minor, cur)}${ngn ? ` (${nairaLabel(ngn)})` : ''}`;
+  const keeps = split.luvngiftKeepsMinor;
+  const rows: [string, string, boolean?][] = [
+    ['Buyer paid', formatMoney(split.buyerPaidMinor, cur)],
+    [`Card fees (est. ${split.cardFeePercent}%)`, formatMoney(split.cardFeeMinor, cur)],
+    ['Partner', split.partnerNgn === null ? 'Not set yet' : cell(split.partnerMinor, split.partnerNgn)],
+    ['Packaging', cell(split.packagingMinor, split.packagingNgn)],
+    ['Luvngift keeps', keeps === null ? 'No rate today' : formatMoney(keeps, cur), keeps !== null && keeps < 0],
+  ];
+  return (
+    <div className="space-y-1">
+      <p className={heading}>Who gets what</p>
+      <table className="text-xs">
+        <tbody>
+          {rows.map(([label, value, loss]) => (
+            <tr key={label}>
+              <td className="pr-4 py-0.5 text-muted-foreground">{label}</td>
+              <td className={`py-0.5 font-medium ${loss ? 'text-red-700' : ''}`}>{value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-muted-foreground">Naira at today&apos;s rate. Card fees are an estimate; the real Stripe fee is not recorded.</p>
     </div>
   );
 }

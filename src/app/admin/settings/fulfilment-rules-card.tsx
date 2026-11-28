@@ -139,9 +139,9 @@ export function FulfilmentRulesCard() {
             {feeProblem && <p className="text-sm text-destructive">{feeProblem}</p>}
             <StateBandGrid value={stateBands} onChange={setStateBands} />
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {field('packaging', 'Default packaging (₦)', 'The branded box per order. Prefilled on a new bundle or plan.')}
+              {field('packaging', 'Default packaging (₦)', 'The branded box per order. Prefilled on a new bundle or plan; existing ones keep theirs until changed and republished.')}
               {field('platform', 'Default platform share (%)', 'Prefilled. 0–60.')}
-              {field('fxBuffer', 'FX buffer (%)', 'Headroom for the naira strengthening while a price is fixed. 0–30.')}
+              {field('fxBuffer', 'FX buffer (%)', 'Added to every price the customer pays, as headroom for the naira strengthening while a price is fixed. Stays with Luvngift unless the naira moves. 0–30.')}
               {field('split', 'Default upfront (%)', 'For a partner paid part upfront who has no percent of their own.')}
             </div>
             <label className="flex items-start gap-2.5 text-sm cursor-pointer">

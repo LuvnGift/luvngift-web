@@ -141,6 +141,7 @@ function useFulfilmentWrite<T>(orderId: string, request: (input: T) => Promise<u
     mutationFn: request,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: fulfilmentKey(orderId) });
+      qc.invalidateQueries({ queryKey: ['admin', 'order-money', orderId] });
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
       qc.invalidateQueries({ queryKey: ['admin', 'payouts'] });
       toast.success(success);
@@ -149,11 +150,14 @@ function useFulfilmentWrite<T>(orderId: string, request: (input: T) => Promise<u
   });
 }
 
-/** What the partner is owed (goods + fee), for a custom gift or to correct one. */
+/**
+ * What the partner is owed (goods + fee), for a custom gift, to correct one, or
+ * to reduce or drop the fee. The reason goes into the audit log.
+ */
 export const useSetPartnerAmount = (orderId: string) =>
-  useFulfilmentWrite<number>(
+  useFulfilmentWrite<{ amountNgn: number; reason?: string }>(
     orderId,
-    (amountNgn) => api.put(`/api/v1/admin/orders/${orderId}/fulfilment/amount`, { amountNgn }),
+    (body) => api.put(`/api/v1/admin/orders/${orderId}/fulfilment/amount`, body),
     'Partner amount saved',
     'Could not save the amount',
   );
@@ -407,6 +411,8 @@ export const useFulfilmentRules = () =>
   useQuery<FulfilmentRules & { defaults: FulfilmentRules }>({
     queryKey: ['admin', 'fulfilment-rules'],
     queryFn: () => api.get('/api/v1/admin/settings/fulfilment-rules').then((r) => r.data.data),
+    // The pricing dialog compares against these: a save in another tab must show when it opens.
+    refetchOnMount: 'always',
   });
 
 export const useSetFulfilmentRules = () => {
