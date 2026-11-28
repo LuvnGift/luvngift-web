@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,14 +12,12 @@ import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import { passwordSchema } from '@luvngift/shared';
 import {
-  AUTH_INPUT,
   AUTH_NARROW,
   AUTH_PRIMARY_BUTTON,
   AUTH_SECONDARY_BUTTON,
   AuthCard,
-  AuthField,
   AuthIcon,
-  PasswordInput,
+  FloatingPassword,
 } from '@/components/auth/auth-shell';
 
 const schema = z.object({
@@ -41,8 +39,6 @@ function ResetPasswordInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token') ?? '';
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -73,33 +69,21 @@ function ResetPasswordInner() {
   return (
     <AuthCard title={TITLE} subtitle={SUBTITLE} {...AUTH_NARROW} panel="password">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <AuthField
+        <FloatingPassword
           id="password"
           label="New password"
+          autoComplete="new-password"
           hint="At least 8 characters, with upper and lower case letters and a number."
           error={errors.password?.message}
-        >
-          <PasswordInput
-            id="password"
-            shown={showPassword}
-            onToggle={() => setShowPassword((s) => !s)}
-            placeholder="••••••••"
-            autoComplete="new-password"
-            className={AUTH_INPUT}
-            {...register('password')}
-          />
-        </AuthField>
-        <AuthField id="confirmPassword" label="Confirm password" error={errors.confirmPassword?.message}>
-          <PasswordInput
-            id="confirmPassword"
-            shown={showConfirm}
-            onToggle={() => setShowConfirm((s) => !s)}
-            placeholder="Repeat password"
-            autoComplete="new-password"
-            className={AUTH_INPUT}
-            {...register('confirmPassword')}
-          />
-        </AuthField>
+          {...register('password')}
+        />
+        <FloatingPassword
+          id="confirmPassword"
+          label="Confirm password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
         <button type="submit" disabled={isSubmitting} className={AUTH_PRIMARY_BUTTON}>
           {isSubmitting ? 'Updating...' : 'Update password'}
         </button>

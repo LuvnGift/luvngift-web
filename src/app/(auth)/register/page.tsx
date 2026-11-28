@@ -6,18 +6,15 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema } from '@luvngift/shared';
 import { useRegister } from '@/hooks/use-auth';
-import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { isAdultDateOfBirth, latestAdultDateOfBirth, MARKETING_CONSENT_TEXT, MARKETING_OPT_IN_HEADLINE } from '@luvngift/shared';
 import { rememberGoogleOptIn } from '@/lib/google-signup-consent';
 import {
-  AUTH_INPUT,
   AUTH_PRIMARY_BUTTON,
   AuthCard,
-  AuthDivider,
-  AuthField as Field,
+  FloatingInput,
+  FloatingPassword,
   GoogleButton,
-  PasswordInput,
 } from '@/components/auth/auth-shell';
 
 // Extend the shared schema with a client-only confirmPassword field. It is
@@ -41,8 +38,6 @@ type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
 export default function RegisterPage() {
   const { mutate: register, isPending, error } = useRegister();
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   // One box for both ways in: the form and "Continue with Google".
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const { register: field, handleSubmit, formState: { errors } } = useForm<RegisterFormValues>({
@@ -56,72 +51,44 @@ export default function RegisterPage() {
 
   return (
     <AuthCard title="Create account" subtitle="Start sending gifts to Nigeria today" panel="register">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Paired fields: two columns from sm up, one column on phones. */}
-        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-          <Field id="firstName" label="First name" error={errors.firstName?.message}>
-            <Input id="firstName" {...field('firstName')} placeholder="Your first name" autoComplete="given-name" className={AUTH_INPUT} />
-          </Field>
-          <Field id="lastName" label="Last name" error={errors.lastName?.message}>
-            <Input id="lastName" {...field('lastName')} placeholder="Your last name" autoComplete="family-name" className={AUTH_INPUT} />
-          </Field>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/*
+          Paired fields: two columns from sm up, one column on phones. No
+          username (the API generates one from the name) and no phone (both
+          can be set later on the account page), so the whole form, including
+          Continue with Google, fits on one screen.
+        */}
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <FloatingInput id="firstName" label="First name" autoComplete="given-name" error={errors.firstName?.message} {...field('firstName')} />
+          <FloatingInput id="lastName" label="Last name" autoComplete="family-name" error={errors.lastName?.message} {...field('lastName')} />
 
-          <Field id="username" label="Username" error={errors.username?.message}>
-            <Input id="username" {...field('username')} placeholder="Choose a username" autoComplete="username" className={AUTH_INPUT} />
-          </Field>
-          <Field id="email" label="Email" error={errors.email?.message}>
-            <Input id="email" {...field('email')} type="email" placeholder="you@example.com" autoComplete="email" className={AUTH_INPUT} />
-          </Field>
-
-          <Field
-            id="password"
-            label="Password"
-            hint="At least 8 characters, with upper and lower case letters and a number."
-            error={errors.password?.message}
-          >
-            <PasswordInput
-              id="password"
-              shown={showPassword}
-              onToggle={() => setShowPassword((s) => !s)}
-              placeholder="••••••••"
-              autoComplete="new-password"
-              className={AUTH_INPUT}
-              {...field('password')}
-            />
-          </Field>
-          <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword?.message}>
-            <PasswordInput
-              id="confirmPassword"
-              shown={showConfirm}
-              onToggle={() => setShowConfirm((s) => !s)}
-              placeholder="••••••••"
-              autoComplete="new-password"
-              className={AUTH_INPUT}
-              {...field('confirmPassword')}
-            />
-          </Field>
-
-          <Field
-            id="phone"
-            label={<>Phone <span className="font-normal text-muted-foreground">(optional)</span></>}
-          >
-            <Input
-              id="phone"
-              {...field('phone', { setValueAs: (v) => (v === '' ? undefined : v) })}
-              type="tel"
-              placeholder="Your phone number"
-              autoComplete="tel"
-              className={AUTH_INPUT}
-            />
-          </Field>
-          <Field
+          <FloatingInput id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...field('email')} />
+          <FloatingInput
             id="dateOfBirth"
             label="Date of birth"
-            hint="You must be 18 or older. Used only to confirm your age."
+            type="date"
+            max={latestAdultDateOfBirth()}
+            autoComplete="bday"
+            hint="You must be 18 or older. We use your date of birth only to confirm your age."
             error={errors.dateOfBirth?.message}
-          >
-            <Input id="dateOfBirth" {...field('dateOfBirth')} type="date" max={latestAdultDateOfBirth()} autoComplete="bday" className={AUTH_INPUT} />
-          </Field>
+            {...field('dateOfBirth')}
+          />
+
+          <FloatingPassword
+            id="password"
+            label="Password"
+            autoComplete="new-password"
+            hint="At least 8 characters, with upper and lower case letters and a number."
+            error={errors.password?.message}
+            {...field('password')}
+          />
+          <FloatingPassword
+            id="confirmPassword"
+            label="Confirm password"
+            autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            {...field('confirmPassword')}
+          />
         </div>
 
         {/*
@@ -151,11 +118,12 @@ export default function RegisterPage() {
           </p>
         )}
 
-        <div className="space-y-4">
+        {/* Both ways in, side by side (stacked on phones), both directly under the opt-in box. */}
+        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <button type="submit" disabled={isPending} className={AUTH_PRIMARY_BUTTON}>
             {isPending ? 'Creating account...' : 'Create account'}
           </button>
-          <AuthDivider />
+          <span className="text-center text-xs text-muted-foreground" aria-hidden="true">or</span>
           <GoogleButton onClick={() => rememberGoogleOptIn(marketingOptIn)} />
         </div>
 

@@ -1,7 +1,9 @@
 'use client';
 
 import { forwardRef, useState } from 'react';
-import { Eye, EyeOff, Gift } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Eye, EyeOff, Gift, Info } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -100,16 +102,23 @@ export function AuthCard({
   return (
     <div
       className={cn(
-        'w-full max-w-6xl rounded-2xl border bg-card px-5 py-8 shadow-sm sm:px-10 sm:py-12 lg:px-16',
+        // Kept compact on purpose: on a 1366×768 laptop the whole sign-up form,
+        // down to Continue with Google, should be visible without scrolling.
+        'relative w-full max-w-6xl rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-10 sm:py-8 lg:px-14',
         className,
       )}
     >
-      <header className="mb-8 text-center sm:mb-10">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+      {/* Large screens: the logo in the card's corner (the layout shows it above on smaller ones). */}
+      <Link href="/" className="absolute left-6 top-5 hidden lg:block" aria-label="Luvngift home">
+        <Image src="/images/luvngift.png" alt="Luvngift" width={40} height={40} className="object-contain" />
+      </Link>
+
+      <header className="mb-5 text-center sm:mb-6">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:gap-12">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)] lg:gap-10">
         <div className={cn('w-full', formClassName)}>{children}</div>
         <SidePanel panel={panel} />
       </div>
@@ -128,7 +137,7 @@ function SidePanel({ panel }: { panel: AuthPanel }) {
   const next = () => setAttempt((a) => (candidates[a] === src ? a + 1 : a));
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:justify-center lg:border-l lg:pl-12">
+    <aside className="hidden lg:flex lg:flex-col lg:justify-center lg:border-l lg:pl-10">
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-amber-100/60">
         {!src ? (
           <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
@@ -152,12 +161,12 @@ function SidePanel({ panel }: { panel: AuthPanel }) {
           />
         )}
       </div>
-      <h2 className="mt-6 text-2xl font-bold leading-tight tracking-tight">
+      <h2 className="mt-5 text-xl font-bold leading-tight tracking-tight">
         {heading[0]}
         <br />
         {heading[1]}
       </h2>
-      <p className="mt-3 text-sm text-muted-foreground">{body}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{body}</p>
     </aside>
   );
 }
@@ -215,6 +224,187 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
       >
         {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
+    </div>
+  );
+});
+
+/**
+ * A small ⓘ button whose note shows on hover, on keyboard focus, and on tap
+ * (touch screens cannot hover). Escape or leaving the button closes it.
+ * The note's id should also be the field's aria-describedby, so a screen
+ * reader hears it when the field is focused, without opening anything.
+ */
+export function InfoTip({ id, text, label = 'More information' }: { id: string; text: string; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="group relative inline-flex">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+        className="rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Info className="h-4 w-4" />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className={cn(
+          'pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-56 rounded-md bg-foreground px-2.5 py-1.5 text-[11px] leading-snug text-background shadow-md',
+          'invisible opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100',
+          open && 'visible opacity-100',
+        )}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+/** The label inside the box: centred while empty, small at the top once focused or filled. */
+const FLOATING_LABEL =
+  'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground transition-all duration-150 ' +
+  'peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:font-medium ' +
+  'peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px] peer-[:not(:placeholder-shown)]:font-medium';
+
+/** Same box for a field whose label always sits at the top (selects, dates). */
+const FLOATED_LABEL = 'pointer-events-none absolute left-3 top-2 text-[11px] font-medium text-muted-foreground';
+
+const FLOATING_BOX = 'peer h-12 rounded-lg px-3 pb-1.5 pt-5 text-sm sm:text-[13px] placeholder:text-transparent';
+
+type FloatingInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'placeholder'> & {
+  id: string;
+  label: string;
+  /** Shown in a tooltip behind an ⓘ icon, and read to screen readers with the field. */
+  hint?: string;
+  error?: string;
+  /** Extra control at the right edge (the password eye). */
+  trailing?: React.ReactNode;
+};
+
+/**
+ * An input whose label sits inside it (a floating label: never lost the way a
+ * placeholder-only label is). Errors still show under the field.
+ */
+export const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(function FloatingInput(
+  { id, label, hint, error, trailing, className, type, ...props },
+  ref,
+) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  // A date input always shows its own dd/mm/yyyy, so its label never sits in the middle.
+  const alwaysFloated = type === 'date';
+  const controls = [hint && 'hint', trailing && 'trailing'].filter(Boolean).length;
+  // The browser's own calendar icon sits at the right of a date input.
+  const rightPad = alwaysFloated ? (controls ? 'pr-16' : 'pr-9') : controls === 2 ? 'pr-16' : controls === 1 ? 'pr-10' : '';
+
+  return (
+    <div className="space-y-1">
+      <div className="relative">
+        <Input
+          ref={ref}
+          id={id}
+          type={type}
+          // A blank placeholder is what lets CSS tell an empty field (label centred) from a filled one.
+          placeholder=" "
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+          className={cn(FLOATING_BOX, rightPad, error && 'border-destructive', className)}
+          {...props}
+        />
+        <label htmlFor={id} className={alwaysFloated ? FLOATED_LABEL : FLOATING_LABEL}>
+          {label}
+        </label>
+        {(hint || trailing) && (
+          <div
+            className={cn(
+              'absolute top-1/2 flex -translate-y-1/2 items-center gap-2',
+              alwaysFloated ? 'right-10' : 'right-3',
+            )}
+          >
+            {hint && hintId && <InfoTip id={hintId} text={hint} label={`About ${label.toLowerCase()}`} />}
+            {trailing}
+          </div>
+        )}
+      </div>
+      {error && (
+        <p id={errorId} className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+});
+
+type FloatingPasswordProps = Omit<FloatingInputProps, 'type' | 'trailing'>;
+
+/** A floating-label password input with a show/hide toggle. */
+export const FloatingPassword = forwardRef<HTMLInputElement, FloatingPasswordProps>(function FloatingPassword(
+  props,
+  ref,
+) {
+  const [shown, setShown] = useState(false);
+  return (
+    <FloatingInput
+      ref={ref}
+      type={shown ? 'text' : 'password'}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setShown((s) => !s)}
+          className="text-muted-foreground transition-colors hover:text-foreground"
+          aria-label={shown ? 'Hide password' : 'Show password'}
+        >
+          {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      }
+      {...props}
+    />
+  );
+});
+
+type FloatingSelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
+  id: string;
+  label: React.ReactNode;
+  error?: string;
+};
+
+/** A native select in the same box, its label always at the top. */
+export const FloatingSelect = forwardRef<HTMLSelectElement, FloatingSelectProps>(function FloatingSelect(
+  { id, label, error, className, children, ...props },
+  ref,
+) {
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className="space-y-1">
+      <div className="relative">
+        <select
+          ref={ref}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className={cn(
+            'flex h-12 w-full rounded-lg border border-input bg-background px-2.5 pb-1.5 pt-5 text-sm ring-offset-background sm:text-[13px]',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            error && 'border-destructive',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </select>
+        <label htmlFor={id} className={FLOATED_LABEL}>
+          {label}
+        </label>
+      </div>
+      {error && (
+        <p id={errorId} className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 });
