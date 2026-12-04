@@ -27,7 +27,7 @@ export function SignupFunnel() {
         { label: 'Registered', value: data.registered },
         { label: 'Verified their email', value: data.verifiedEmail },
         { label: 'Reached checkout (billing address saved)', value: data.savedBillingAddress },
-        { label: 'Started an order', value: data.startedOrder },
+        { label: 'Started an order or subscription', value: data.startedOrder },
         { label: 'Paid for an order', value: data.paidOrder },
       ]
     : [];
