@@ -5,11 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMe } from '@/hooks/use-auth';
 import { useAuthStore } from '@/store/auth.store';
-import { useSetLocation } from '@/hooks/use-user';
-import {
-  updateProfileSchema, UpdateProfileInput,
-  updateLocationSchema, UpdateLocationInput,
-} from '@luvngift/shared';
+import { updateProfileSchema, UpdateProfileInput, hasBillingAddress } from '@luvngift/shared';
+import { BillingAddressForm } from '@/components/checkout/billing-address-form';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,23 +24,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { MapPin, Repeat, ChevronRight, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
-const PROVINCES = [
-  ['AB', 'Alberta'], ['BC', 'British Columbia'], ['MB', 'Manitoba'],
-  ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['NS', 'Nova Scotia'],
-  ['NT', 'Northwest Territories'], ['NU', 'Nunavut'], ['ON', 'Ontario'],
-  ['PE', 'Prince Edward Island'], ['QC', 'Quebec'], ['SK', 'Saskatchewan'], ['YT', 'Yukon'],
-];
-
 export default function AccountPage() {
   const { data: user, isLoading } = useMe();
-  const { setUser } = useAuthStore();
-  const { mutate: setLocation, isPending: locationPending } = useSetLocation();
+  // The billing form reads the same store, so it renders once the store has the user.
+  const { user: storeUser, setUser } = useAuthStore();
   const profileForm = useForm<UpdateProfileInput>({ resolver: zodResolver(updateProfileSchema) });
-  const locationForm = useForm<UpdateLocationInput>({ resolver: zodResolver(updateLocationSchema) });
-  const selectedCountry = locationForm.watch('buyerCountry');
 
   useEffect(() => {
     if (user) {
@@ -54,15 +39,6 @@ export default function AccountPage() {
         username: user.username,
         phone: user.phone ?? '',
       });
-      if (user.buyerCountry) {
-        locationForm.reset({
-          buyerCountry: user.buyerCountry as 'CA' | 'US' | 'GB',
-          buyerProvince: user.buyerProvince ?? undefined,
-          billingStreet: (user as any).billingStreet ?? undefined,
-          billingCity: (user as any).billingCity ?? undefined,
-          billingPostalCode: (user as any).billingPostalCode ?? undefined,
-        });
-      }
     }
   }, [user]);
 
@@ -85,8 +61,6 @@ export default function AccountPage() {
   const initials = (user?.firstName?.charAt(0) ?? user?.username?.charAt(0) ?? '?').toUpperCase();
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username;
   const pErr = profileForm.formState.errors;
-  const lErr = locationForm.formState.errors;
-  const hasRegion = selectedCountry === 'CA' || selectedCountry === 'US';
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-10">
@@ -162,72 +136,18 @@ export default function AccountPage() {
                 <CardTitle className="text-base">Billing address</CardTitle>
               </div>
               <CardDescription>
-                Your home address, not the delivery address in Nigeria. Your country sets the currency you
-                pay in.
-                {!(user as any)?.billingStreet && (
-                  <span className="block mt-1 text-destructive font-medium">
-                    Billing address required before you can place orders.
+                Your home address, not the delivery address in Nigeria.
+                {user && !hasBillingAddress(user) && (
+                  <span className="block mt-1">
+                    {user.billingStreet ? 'Some details are missing.' : 'Not set yet.'} We will also ask
+                    at your next checkout.
                   </span>
                 )}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={locationForm.handleSubmit((d) => setLocation(d))} className="space-y-4">
-                <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-                  <div className={hasRegion ? undefined : 'sm:col-span-2'}>
-                    <Field id="buyerCountry" label="Country" error={lErr.buyerCountry?.message}>
-                      <select id="buyerCountry" {...locationForm.register('buyerCountry')} className={SELECT_CLASS}>
-                        <option value="">Select country…</option>
-                        <option value="CA">Canada</option>
-                        <option value="US">United States</option>
-                        <option value="GB">United Kingdom</option>
-                      </select>
-                    </Field>
-                  </div>
-
-                  {selectedCountry === 'CA' && (
-                    <Field id="buyerProvince" label="Province / Territory" error={lErr.buyerProvince?.message}>
-                      <select id="buyerProvince" {...locationForm.register('buyerProvince')} className={SELECT_CLASS}>
-                        <option value="">Select province…</option>
-                        {PROVINCES.map(([code, name]) => (
-                          <option key={code} value={code}>{name}</option>
-                        ))}
-                      </select>
-                    </Field>
-                  )}
-
-                  {selectedCountry === 'US' && (
-                    <Field id="buyerProvince" label={<>State <span className="text-muted-foreground">(optional)</span></>}>
-                      <Input id="buyerProvince" {...locationForm.register('buyerProvince')} placeholder="NY" maxLength={2} />
-                    </Field>
-                  )}
-
-                  <div className="sm:col-span-2">
-                    <Field id="billingStreet" label="Street address" error={lErr.billingStreet?.message}>
-                      <Input id="billingStreet" {...locationForm.register('billingStreet')} placeholder="123 Main St" />
-                    </Field>
-                  </div>
-
-                  <Field id="billingCity" label="City" error={lErr.billingCity?.message}>
-                    <Input id="billingCity" {...locationForm.register('billingCity')} placeholder="Toronto" />
-                  </Field>
-
-                  <Field
-                    id="billingPostalCode"
-                    label={<>Postal / ZIP code <span className="text-muted-foreground">(optional)</span></>}
-                  >
-                    <Input
-                      id="billingPostalCode"
-                      {...locationForm.register('billingPostalCode')}
-                      placeholder={selectedCountry === 'US' ? '10001' : selectedCountry === 'GB' ? 'SW1A 1AA' : 'A1B 2C3'}
-                    />
-                  </Field>
-                </div>
-
-                <Button type="submit" disabled={locationPending}>
-                  {locationPending ? 'Saving…' : 'Save address'}
-                </Button>
-              </form>
+              {/* Keyed on the user so the form starts from what is saved. */}
+              {storeUser && <BillingAddressForm key={storeUser.id} submitLabel="Save address" />}
             </CardContent>
           </Card>
         </Section>

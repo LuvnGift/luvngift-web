@@ -22,7 +22,7 @@ export default function PrivacyPage() {
   const mail = <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>;
 
   return (
-    <LegalPage title="Privacy Policy" updated="November 26, 2026">
+    <LegalPage title="Privacy Policy" updated="December 3, 2026">
       <p>
         This policy explains how {BUSINESS.legalName}, trading as {BUSINESS.tradingName} (&quot;we&quot;,
         &quot;us&quot;), handles personal information when you use our website, our mobile app, or
@@ -130,6 +130,11 @@ export default function PrivacyPage() {
           Technical information such as your IP address, browser and device type, and the pages you
           request. This is recorded in our server logs for security, fraud prevention and fixing
           faults.
+        </li>
+        <li>
+          The country your IP address points to, as reported by our hosting provider. Until you save
+          a billing address, we use it only to show prices in the currency you are likely to pay in
+          and to suggest your country on the billing form. We do not store it.
         </li>
         <li>
           Error reports. When a page breaks in your browser we receive a technical report so we can

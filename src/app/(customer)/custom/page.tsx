@@ -4,10 +4,16 @@ import { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getUserCurrency, type CustomOrderInput } from '@luvngift/shared';
+import { type CustomOrderInput } from '@luvngift/shared';
 import { useCreateCustomOrder } from '@/hooks/use-orders';
 import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
+import { useUserCurrency } from '@/hooks/use-exchange-rates';
+import { useNeedsBilling } from '@/hooks/use-needs-billing';
+import { BillingAddressForm } from '@/components/checkout/billing-address-form';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -108,14 +114,17 @@ export default function CustomGiftPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const router = useRouter();
   const { mutateAsync: submitCustomOrder, isPending } = useCreateCustomOrder();
-  const { user, isAuthenticated } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const isAdmin = useIsAdmin();
-
-  const currency = getUserCurrency(user?.buyerCountry);
+  // The billing country's currency once saved, the IP country's until then.
+  const { currency } = useUserCurrency();
+  const billing = useNeedsBilling();
+  const [billingOpen, setBillingOpen] = useState(false);
 
   const {
     register,
     handleSubmit,
+    getValues,
     setValue,
     watch,
     trigger,
@@ -173,6 +182,15 @@ export default function CustomGiftPage() {
       return;
     }
 
+    // No billing address yet: ask for it here, then send (see the dialog).
+    if (billing.needsBilling) {
+      setBillingOpen(true);
+      return;
+    }
+    await sendRequest(data);
+  };
+
+  const sendRequest = async (data: CustomFormValues) => {
     // First + last name are concatenated into recipientName (no DB change);
     // street/city/state map straight to the existing delivery columns.
     const payload: CustomOrderInput & { deliveryStreet?: string } = {
@@ -485,8 +503,7 @@ export default function CustomGiftPage() {
                         }}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Budgets are set in {currency}, based on your account location. You can pay
-                        in CAD, USD, or GBP at checkout.
+                        In {currency}, the currency of your billing country.
                       </p>
                       {errors.estimatedBudget && (
                         <p className="text-destructive text-xs">{errors.estimatedBudget.message}</p>
@@ -617,6 +634,25 @@ export default function CustomGiftPage() {
           )}
         </div>
       </form>
+
+      <Dialog open={billingOpen} onOpenChange={setBillingOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Your billing address</DialogTitle>
+            <DialogDescription>
+              We only ask once. It is saved to your account, then your request is sent.
+            </DialogDescription>
+          </DialogHeader>
+          <BillingAddressForm
+            submitLabel="Save and send request"
+            silent
+            onSaved={() => {
+              setBillingOpen(false);
+              void sendRequest(getValues());
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
