@@ -9,6 +9,8 @@ import {
   getUserCurrency,
   needsPostalCode,
   needsRegion,
+  regionLabel,
+  regionOptions,
   toCountryCode,
   updateLocationSchema,
   type UpdateLocationInput,
@@ -24,43 +26,6 @@ import { Spinner } from '@/components/ui/spinner';
 
 export const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
-/** Required for Canada. */
-const CANADIAN_PROVINCES: ReadonlyArray<[string, string]> = [
-  ['AB', 'Alberta'], ['BC', 'British Columbia'], ['MB', 'Manitoba'],
-  ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['NS', 'Nova Scotia'],
-  ['NT', 'Northwest Territories'], ['NU', 'Nunavut'], ['ON', 'Ontario'],
-  ['PE', 'Prince Edward Island'], ['QC', 'Quebec'], ['SK', 'Saskatchewan'], ['YT', 'Yukon'],
-];
-
-/** DC included. */
-const US_STATES: ReadonlyArray<[string, string]> = [
-  ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'],
-  ['AR', 'Arkansas'], ['CA', 'California'], ['CO', 'Colorado'],
-  ['CT', 'Connecticut'], ['DE', 'Delaware'], ['DC', 'District of Columbia'],
-  ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'],
-  ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'],
-  ['IA', 'Iowa'], ['KS', 'Kansas'], ['KY', 'Kentucky'],
-  ['LA', 'Louisiana'], ['ME', 'Maine'], ['MD', 'Maryland'],
-  ['MA', 'Massachusetts'], ['MI', 'Michigan'], ['MN', 'Minnesota'],
-  ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'],
-  ['NE', 'Nebraska'], ['NV', 'Nevada'], ['NH', 'New Hampshire'],
-  ['NJ', 'New Jersey'], ['NM', 'New Mexico'], ['NY', 'New York'],
-  ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'],
-  ['OK', 'Oklahoma'], ['OR', 'Oregon'], ['PA', 'Pennsylvania'],
-  ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'],
-  ['TN', 'Tennessee'], ['TX', 'Texas'], ['UT', 'Utah'],
-  ['VT', 'Vermont'], ['VA', 'Virginia'], ['WA', 'Washington'],
-  ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming'],
-];
-
-/** What the state / province line is called where the buyer lives. */
-function regionLabel(country: string): string {
-  if (country === 'CA') return 'Province / Territory';
-  if (country === 'US') return 'State';
-  if (country === 'GB') return 'County';
-  return 'State / province / region';
-}
 
 const CURRENCY_WORDS = { CAD: 'Canadian dollars', GBP: 'British pounds', USD: 'US dollars' } as const;
 
@@ -177,7 +142,7 @@ export function BillingAddressForm({ submitLabel, onSaved, silent = false }: Pro
         {needsRegion(country) && (
           <div className="space-y-1.5">
             <Label htmlFor="buyerProvince">{regionLabel(country)}</Label>
-            {country === 'CA' || country === 'US' ? (
+            {regionOptions(country) ? (
               <select
                 id="buyerProvince"
                 autoComplete="address-level1"
@@ -185,8 +150,8 @@ export function BillingAddressForm({ submitLabel, onSaved, silent = false }: Pro
                 className={SELECT_CLASS}
               >
                 <option value="">Select {regionLabel(country).toLowerCase()}…</option>
-                {(country === 'CA' ? CANADIAN_PROVINCES : US_STATES).map(([code, name]) => (
-                  <option key={code} value={code}>{name}</option>
+                {regionOptions(country)!.map((r) => (
+                  <option key={r.code} value={r.code}>{r.name}</option>
                 ))}
               </select>
             ) : (
