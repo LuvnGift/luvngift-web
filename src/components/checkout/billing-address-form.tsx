@@ -52,7 +52,10 @@ export function BillingAddressForm({ submitLabel, onSaved, silent = false }: Pro
   const geo = useGeoCountry(!user?.buyerCountry);
 
   const form = useForm<UpdateLocationInput>({
-    resolver: zodResolver(updateLocationSchema),
+    // raw: send what was typed. The parsed output turns a blank field into
+      // null, and the API runs this same schema, which expects a string: a blank
+      // apartment line was refused with "Expected string, received null".
+      resolver: zodResolver(updateLocationSchema, undefined, { raw: true }),
     defaultValues: {
       buyerCountry: toCountryCode(user?.buyerCountry) ?? '',
       buyerProvince: user?.buyerProvince ?? '',
