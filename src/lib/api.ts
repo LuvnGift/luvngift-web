@@ -76,7 +76,12 @@ api.interceptors.response.use(
         if (refreshFailureEndsSession(refreshError) && typeof window !== 'undefined') {
           const { useAuthStore } = await import('@/store/auth.store');
           useAuthStore.getState().clearAuth();
-          window.location.href = '/login';
+          // Back to this page after signing in again, rather than home.
+          const { withRedirect, isAuthPage } = await import('./auth-return');
+          const here = window.location.pathname;
+          window.location.href = isAuthPage(here)
+            ? '/login'
+            : withRedirect('/login', here + window.location.search);
         }
         return Promise.reject(error);
       }

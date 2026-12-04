@@ -27,6 +27,13 @@ import { Check, ChevronRight, Gift, Sparkles, User, FileText } from 'lucide-reac
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { withRedirect } from '@/lib/auth-return';
+import {
+  clearPendingCheckout,
+  markPendingCheckoutResumed,
+  pendingCheckoutFor,
+  savePendingCheckout,
+} from '@/lib/pending-checkout';
 
 const STEPS = [
   { id: 1, title: 'Occasion', icon: Sparkles },
@@ -48,7 +55,7 @@ const NIGERIAN_STATES = [
   'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
 ];
 
-const DRAFT_KEY = 'customGiftDraft';
+const RETURN_PATH = '/custom';
 
 // Letters (incl. accented), spaces, hyphens, apostrophes — matches the shared name rules.
 const NAME_RE = /^[a-zA-ZÀ-ÖØ-öø-ÿ'\-\s]+$/;
@@ -138,16 +145,19 @@ export default function CustomGiftPage() {
 
   const watched = watch();
 
-  // Restore a draft saved when a guest was sent to login at submit, so no work is lost.
+  // Restore a draft saved when a guest was sent to sign in at submit, so no work
+  // is lost. Kept in localStorage (pending-checkout.ts), so it also survives a
+  // new account's verification email opening in another tab.
   useEffect(() => {
-    try {
-      const draft = sessionStorage.getItem(DRAFT_KEY);
-      if (draft) {
-        reset({ ...EMPTY_FORM, ...JSON.parse(draft) });
-        setStep(4);
-      }
-    } catch {
-      /* ignore malformed draft */
+    const saved = pendingCheckoutFor('custom', RETURN_PATH);
+    if (!saved) return;
+    const draft = customFormSchema.partial().safeParse(saved.data);
+    if (draft.success) {
+      reset({ ...EMPTY_FORM, ...draft.data });
+      setStep(4);
+      markPendingCheckoutResumed();
+    } else {
+      clearPendingCheckout();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -172,13 +182,9 @@ export default function CustomGiftPage() {
   const onSubmit = async (data: CustomFormValues) => {
     // Auth is only required at submit. Guests keep their draft and sign in first.
     if (!isAuthenticated) {
-      try {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(data));
-      } catch {
-        /* sessionStorage may be unavailable; proceed to login anyway */
-      }
-      toast.info('Please sign in to submit your custom gift request.');
-      router.push('/login?redirect=/custom');
+      const path = savePendingCheckout({ kind: 'custom', returnPath: RETURN_PATH, label: 'your custom gift', data });
+      toast.info('Sign in or create an account to send your request. Your details are saved.');
+      router.push(withRedirect('/login', path));
       return;
     }
 
@@ -211,7 +217,7 @@ export default function CustomGiftPage() {
 
     try {
       await submitCustomOrder(payload);
-      sessionStorage.removeItem(DRAFT_KEY);
+      clearPendingCheckout();
       setIsSubmitted(true);
       toast.success('Custom gift request submitted!');
     } catch {

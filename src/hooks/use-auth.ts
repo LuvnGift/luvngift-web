@@ -7,13 +7,8 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 import { disconnectSocket } from '@/lib/socket';
 import type { LoginInput, RegisterInput } from '@luvngift/shared';
-
-/** Only allow relative-path redirects to prevent open redirect attacks */
-function safeRedirect(url: string | null, fallback: string): string {
-  if (!url) return fallback;
-  if (url.startsWith('/') && !url.startsWith('//')) return url;
-  return fallback;
-}
+import { postSignInPath, withRedirect } from '@/lib/auth-return';
+import { clearPendingCheckout } from '@/lib/pending-checkout';
 
 export const useLogin = (opts?: { onError?: (err: any) => void }) => {
   const router = useRouter();
@@ -33,8 +28,9 @@ export const useLogin = (opts?: { onError?: (err: any) => void }) => {
         return;
       }
       setUser(data.user);
-      const defaultRoute = data.user?.role === 'ADMIN' ? '/admin' : '/';
-      const redirect = safeRedirect(searchParams.get('redirect'), defaultRoute);
+      // ?redirect= if given (same-site only), else a checkout this browser saved
+      // before sign-in, else home / the dashboard.
+      const redirect = postSignInPath(searchParams.get('redirect'), data.user?.role);
       // Soft navigation keeps SPA state. Safe now that no protected-route link is
       // rendered (and prefetched) while logged out: /custom is public and
       // My Orders is hidden until authenticated, so the Router Cache can't be
@@ -46,12 +42,13 @@ export const useLogin = (opts?: { onError?: (err: any) => void }) => {
   });
 };
 
-export const useRegister = () => {
+/** `redirect` is carried to the login page the new account is sent to. */
+export const useRegister = (redirect?: string | null) => {
   const router = useRouter();
   return useMutation({
     mutationFn: (data: RegisterInput) =>
       api.post('/api/v1/auth/register', data).then((r) => r.data.data),
-    onSuccess: () => router.push('/login?registered=true'),
+    onSuccess: () => router.push(withRedirect('/login?registered=true', redirect)),
   });
 };
 
@@ -61,6 +58,9 @@ export const useLogout = () => {
 
   const cleanup = () => {
     clearAuth();
+    // A checkout saved before sign-in holds recipient details: not for the next
+    // person on this browser.
+    clearPendingCheckout();
     disconnectSocket();
     queryClient.clear();
     // Hard navigation on logout: fully discards the Router Cache and in-memory

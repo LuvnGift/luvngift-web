@@ -24,7 +24,12 @@ export const useCreateOrder = () => {
   return useMutation<Order, Error, CreateOrderInput>({
     mutationFn: (data) => api.post('/api/v1/orders', data).then((r) => r.data.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
-    onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'Failed to create order.'),
+    // A 401 is the checkout's to handle (it keeps the details and sends the
+    // buyer to sign in); "Authentication required" told them nothing useful.
+    onError: (err: any) => {
+      if (err?.response?.status === 401) return;
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to create order.');
+    },
   });
 };
 
@@ -33,7 +38,10 @@ export const useUpdateOrder = () => {
   return useMutation<Order, Error, { orderId: string; recipientName: string; recipientPhone: string; deliveryAddress: { street: string; city: string; state: string; country: string }; personalMessage?: string }>({
     mutationFn: ({ orderId, ...data }) => api.patch(`/api/v1/orders/${orderId}/recipient`, data).then((r) => r.data.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
-    onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'Failed to update order.'),
+    onError: (err: any) => {
+      if (err?.response?.status === 401) return; // handled by the checkout, as above
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to update order.');
+    },
   });
 };
 

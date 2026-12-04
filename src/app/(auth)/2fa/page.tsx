@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { safeNextPath } from '@/lib/auth-redirect';
+import { postSignInPath } from '@/lib/auth-return';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { verify2FASchema, Verify2FAInput } from '@luvngift/shared';
@@ -57,9 +57,8 @@ function TwoFactorForm() {
 
       // Clear the Router Cache then soft-navigate (keeps SPA state). Protected
       // links use prefetch={false} so no redirect-to-login is cached pre-login.
-      const defaultRoute = user?.role === 'ADMIN' ? '/admin' : '/';
       router.refresh();
-      router.push(safeNextPath(redirectParam, defaultRoute));
+      router.push(postSignInPath(redirectParam, user?.role));
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message ?? 'Invalid code. Please try again.');
     }

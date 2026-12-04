@@ -9,6 +9,7 @@ import { useLogin } from '@/hooks/use-auth';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { rememberGoogleReturn, withRedirect } from '@/lib/auth-return';
 import {
   AUTH_NARROW,
   AUTH_PRIMARY_BUTTON,
@@ -26,6 +27,7 @@ const SUBTITLE = 'Sign in to your account';
 
 function LoginInner() {
   const searchParams = useSearchParams();
+  const redirect = searchParams.get('redirect');
   const { mutate: login, isPending, error } = useLogin({
     onError: (err: any) => {
       toast.error(err?.response?.data?.error?.message ?? 'Login failed. Check your credentials and try again.');
@@ -37,12 +39,17 @@ function LoginInner() {
 
   useEffect(() => {
     if (searchParams.get('registered') === 'true') {
-      toast.success('Account created! Check your email to verify your address.');
+      toast.success(
+        redirect
+          ? 'Account created! Verify your email, then sign in here to finish. Your details are saved.'
+          : 'Account created! Check your email to verify your address.',
+        { duration: redirect ? 10000 : undefined },
+      );
     }
     if (searchParams.get('error') === 'oauth_failed') {
       toast.error('Google sign-in failed. Please try again.');
     }
-  }, [searchParams]);
+  }, [searchParams, redirect]);
 
   return (
     <AuthCard title={TITLE} subtitle={SUBTITLE} {...AUTH_NARROW} panel="login">
@@ -78,7 +85,7 @@ function LoginInner() {
 
         <AuthDivider />
 
-        <GoogleButton />
+        <GoogleButton onClick={() => rememberGoogleReturn(redirect)} />
         {/* Google sign-in creates an account on first use, so it needs the same
             acceptance text as the register form. */}
         <p className="text-center text-xs text-muted-foreground">
@@ -91,7 +98,7 @@ function LoginInner() {
 
         <p className="text-center text-sm text-muted-foreground">
           No account?{' '}
-          <Link href="/register" className="font-semibold text-primary underline underline-offset-4">
+          <Link href={withRedirect('/register', redirect)} className="font-semibold text-primary underline underline-offset-4">
             Create one
           </Link>
         </p>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ShoppingBag } from 'lucide-react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,6 +32,13 @@ import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
 import { formatPoints, pointsValue } from '@luvngift/shared';
+import { withRedirect } from '@/lib/auth-return';
+import {
+  clearPendingCheckout,
+  markPendingCheckoutResumed,
+  pendingCheckoutFor,
+  savePendingCheckout,
+} from '@/lib/pending-checkout';
 
 /** Points columns the API added after the last shared-package publish. */
 type Order = SharedOrder & { pointsRedeemed?: number; pointsDiscount?: number };
@@ -103,12 +111,48 @@ function CheckoutPanel({ bundle }: Props) {
   const { data: points } = usePoints(isAuthenticated && checkoutOpen);
   const [usePointsOnOrder, setUsePointsOnOrder] = useState(false);
   const canUsePoints = !!points && points.balance >= points.minRedeem;
+  const router = useRouter();
+  const returnPath = `/bundles/${bundle.slug}`;
 
-  const { register, handleSubmit, formState: { errors }, control } = useForm<RecipientForm>({
+  const { register, handleSubmit, formState: { errors }, control, reset } = useForm<RecipientForm>({
     resolver: zodResolver(recipientSchema),
   });
 
+  /** Opens checkout, filled in from a checkout saved before sign-in if there is one. */
+  const openCheckout = useCallback(() => {
+    const saved = pendingCheckoutFor('bundle', returnPath);
+    const prefill = saved ? recipientSchema.partial().safeParse(saved.data) : null;
+    if (prefill?.success) reset(prefill.data);
+    setCheckoutOpen(true);
+    setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
+    setOrder(null);
+  }, [returnPath, reset, billing.needsBilling]);
+
+  // Back from signing in or signing up with a checkout saved for this bundle:
+  // reopen it once, filled in. Never submitted for them: they review and press
+  // Continue themselves. A new account has no billing address, so that comes first.
+  useEffect(() => {
+    if (!isAuthenticated || !billing.ready) return;
+    const saved = pendingCheckoutFor('bundle', returnPath);
+    if (!saved || saved.resumed) return;
+    markPendingCheckoutResumed();
+    openCheckout();
+  }, [isAuthenticated, billing.ready, returnPath, openCheckout]);
+
+  /** Keeps what they typed and sends them to sign in, coming back here after. */
+  const sendToSignIn = (data: RecipientForm) => {
+    const path = savePendingCheckout({ kind: 'bundle', returnPath, label: bundle.name, data });
+    router.push(withRedirect('/login', path));
+  };
+
   const handleRecipientSubmit = async (data: RecipientForm) => {
+    // Signed out: the API would refuse the order (401). Ask them to sign in or
+    // create an account instead, keeping the details for when they return.
+    if (!isAuthenticated) {
+      toast.info('Sign in or create an account to finish. Your details are saved.');
+      sendToSignIn(data);
+      return;
+    }
     const payload = {
       recipientName: `${data.firstName} ${data.lastName}`,
       recipientPhone: data.recipientPhone,
@@ -129,12 +173,22 @@ function CheckoutPanel({ bundle }: Props) {
           ...(usePointsOnOrder && canUsePoints ? { redeemPoints: points!.balance } : {}),
         } as Parameters<typeof createOrder>[0]);
         setOrder(targetOrder);
+        clearPendingCheckout();
       }
       const intent = await createPaymentIntent({ orderId: targetOrder.id });
       setClientSecret(intent.clientSecret);
       setCheckoutStep('payment');
-    } catch {
-      // errors handled in hooks
+    } catch (err: any) {
+      // Signed in when the dialog opened, but the session has since ended.
+      if (err?.response?.status === 401) {
+        if (!useAuthStore.getState().isAuthenticated) {
+          sendToSignIn(data);
+        } else {
+          // The session could not be renewed (network, deploy): not signed out.
+          toast.error('We could not confirm you are signed in. Please try again.');
+        }
+      }
+      // Anything else is reported by the hooks.
     }
   };
 
@@ -152,11 +206,7 @@ function CheckoutPanel({ bundle }: Props) {
         size="lg"
         className="w-full gap-2"
         disabled={!billing.ready}
-        onClick={() => {
-          setCheckoutOpen(true);
-          setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
-          setOrder(null);
-        }}
+        onClick={openCheckout}
       >
         <ShoppingBag className="h-4 w-4" />
         Continue to checkout
@@ -282,10 +332,17 @@ function CheckoutPanel({ bundle }: Props) {
                 </label>
               )}
 
+              {!isAuthenticated && (
+                <p className="text-muted-foreground text-xs">
+                  Next, you&apos;ll sign in or create an account before paying. We&apos;ll keep these
+                  details for you.
+                </p>
+              )}
+
               <Button type="submit" className="w-full" disabled={creatingOrder || updatingOrder || creatingIntent}>
                 {(creatingOrder || updatingOrder || creatingIntent) ? (
                   <><Spinner size="sm" className="mr-2" />Setting up payment...</>
-                ) : 'Continue to payment'}
+                ) : isAuthenticated ? 'Continue to payment' : 'Sign in to continue'}
               </Button>
             </form>
           )}

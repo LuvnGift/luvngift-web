@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { withRedirect } from '@/lib/auth-return';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -164,17 +165,23 @@ export function SubscribeFlow() {
   const { currency: buyerCurrency } = useUserCurrency();
 
   if (!isAuthenticated) {
+    // Both ways in come back here, with the plan, through every step
+    // (register → verification email → login, or Google).
+    const here = `/subscriptions/new${planSlug ? `?plan=${encodeURIComponent(planSlug)}` : ''}`;
     return (
       <div className="rounded-lg border p-8 text-center">
-        <p className="font-medium">Please sign in to set up a subscription</p>
+        <p className="font-medium">Sign in to set up a subscription</p>
         <p className="text-sm text-muted-foreground mt-1">
           You&apos;ll need an account to manage deliveries and payment.
         </p>
-        <Button asChild className="mt-4">
-          <Link href={`/login?redirect=/subscriptions/new${planSlug ? `?plan=${planSlug}` : ''}`}>
-            Sign in
-          </Link>
-        </Button>
+        <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+          <Button asChild>
+            <Link href={withRedirect('/login', here)}>Sign in</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={withRedirect('/register', here)}>Create an account</Link>
+          </Button>
+        </div>
       </div>
     );
   }
