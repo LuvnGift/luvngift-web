@@ -12,9 +12,11 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / who
 /**
  * Where new customers stop. Each bar is a count of people who registered in
  * the range and reached that step, as a share of everyone who registered. The
- * biggest drop says where to look: before the billing address means the
- * signup asks too much; between the address and an order, the catalogue isn't
- * converting; between an order and payment, it's price or checkout.
+ * billing address is the first screen of checkout (there is no separate setup
+ * step), so the biggest drop says where to look: before checkout, the
+ * catalogue isn't converting; between the address and an order, it's the rest
+ * of checkout (recipient, delivery); between an order and payment, it's price
+ * or the card form.
  */
 export function SignupFunnel() {
   const [days, setDays] = useState<(typeof RANGES)[number]>(30);
@@ -24,7 +26,7 @@ export function SignupFunnel() {
     ? [
         { label: 'Registered', value: data.registered },
         { label: 'Verified their email', value: data.verifiedEmail },
-        { label: 'Saved a billing address', value: data.savedBillingAddress },
+        { label: 'Reached checkout (billing address saved)', value: data.savedBillingAddress },
         { label: 'Started an order', value: data.startedOrder },
         { label: 'Paid for an order', value: data.paidOrder },
       ]
