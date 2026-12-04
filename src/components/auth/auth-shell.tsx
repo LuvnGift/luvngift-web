@@ -37,12 +37,6 @@ const PANELS = {
     heading: ['Your account,', 'kept safe.'],
     body: 'A quick check keeps your account and your orders secure.',
   },
-  location: {
-    // Comes straight after signing up, so it carries the sign-up photo on.
-    image: '/images/auth-register.jpg',
-    heading: ['Almost', 'there.'],
-    body: 'Tell us where you are. We look after the rest in Nigeria.',
-  },
 } as const;
 
 export type AuthPanel = keyof typeof PANELS;

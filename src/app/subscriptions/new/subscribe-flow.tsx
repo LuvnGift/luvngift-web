@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { z } from 'zod';
@@ -9,6 +9,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { createAddressSchema, formatMoney, DELIVERIES_PER_YEAR } from '@luvngift/shared';
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { CheckoutElements } from '@/components/checkout/checkout-elements';
+import { BillingAddressForm } from '@/components/checkout/billing-address-form';
+import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { Check, ArrowLeft, MapPin, PackageOpen, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -75,7 +77,7 @@ const SUBSTITUTION_OPTIONS: {
 
 const fmt = formatMoney;
 
-type Step = 'recipient' | 'box' | 'payment';
+type Step = 'billing' | 'recipient' | 'box' | 'payment';
 
 /**
  * Derived from the shared address schema rather than restated, so the rules the
@@ -119,6 +121,18 @@ export function SubscribeFlow() {
   const [intentType, setIntentType] = useState<'setup' | 'payment'>('payment');
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const { data: startDates } = useStartDates();
+
+  // Billing comes first only when the account has none, and is decided once,
+  // so the step list does not change under the buyer after they save it. It is
+  // saved before the box step because a basket is quoted in the currency of
+  // the billing country: quoting first would show one price and charge another.
+  const billingNeed = useNeedsBilling();
+  const [askedBilling, setAskedBilling] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (askedBilling !== null || !billingNeed.ready) return;
+    setAskedBilling(billingNeed.needsBilling);
+    if (billingNeed.needsBilling) setStep('billing');
+  }, [askedBilling, billingNeed.ready, billingNeed.needsBilling]);
 
   const { data: plans, isLoading: plansLoading } = usePlans();
   const plan: BoxPlan | undefined = useMemo(
@@ -167,7 +181,9 @@ export function SubscribeFlow() {
 
   if (isAdmin) return <AdminShoppingBlocked action="subscribe" />;
 
-  if (plansLoading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
+  if (plansLoading || askedBilling === null) {
+    return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
+  }
   if (!plan) {
     return (
       <div className="rounded-lg border border-dashed p-8 text-center">
@@ -224,7 +240,19 @@ export function SubscribeFlow() {
   return (
     <div className="grid lg:grid-cols-[1fr_320px] gap-8">
       <div>
-        <StepIndicator step={step} />
+        <StepIndicator step={step} withBilling={askedBilling} />
+
+        {step === 'billing' && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-semibold">Your billing address</h2>
+              <p className="text-sm text-muted-foreground">
+                We only ask once. It is saved to your account for next time.
+              </p>
+            </div>
+            <BillingAddressForm submitLabel="Continue" silent onSaved={() => setStep('recipient')} />
+          </div>
+        )}
 
         {step === 'recipient' && (
           <RecipientStep
@@ -466,8 +494,9 @@ function FirstDeliveryPicker({
   );
 }
 
-function StepIndicator({ step }: { step: Step }) {
+function StepIndicator({ step, withBilling }: { step: Step; withBilling: boolean }) {
   const steps: { key: Step; label: string }[] = [
+    ...(withBilling ? [{ key: 'billing' as const, label: 'Billing' }] : []),
     { key: 'recipient', label: 'Recipient' },
     { key: 'box', label: 'Build the box' },
     { key: 'payment', label: 'Payment' },

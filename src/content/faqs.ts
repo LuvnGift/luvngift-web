@@ -37,7 +37,7 @@ export const GENERAL_FAQS: FAQ[] = [
   {
     question: 'What currencies can I pay in?',
     answer:
-      'You can pay in US Dollars (USD), Canadian Dollars (CAD), or British Pounds (GBP). Prices are shown in your local currency automatically, so there are no conversion surprises at checkout.',
+      'You pay in the currency of your billing country: Canadian Dollars (CAD) in Canada, British Pounds (GBP) in the UK, and US Dollars (USD) everywhere else. Prices across the site are shown in that currency, so there are no conversion surprises at checkout.',
   },
   {
     question: 'Is my payment secure?',

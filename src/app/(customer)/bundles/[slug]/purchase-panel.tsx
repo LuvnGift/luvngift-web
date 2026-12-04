@@ -9,6 +9,8 @@ import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { useCreateOrder, useUpdateOrder } from '@/hooks/use-orders';
 import { useCreatePaymentIntent, useVerifyPayment } from '@/hooks/use-checkout';
 import { CheckoutElements } from '@/components/checkout/checkout-elements';
+import { BillingAddressForm } from '@/components/checkout/billing-address-form';
+import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
 import { formatCurrency, formatMoney } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
@@ -67,6 +69,20 @@ interface Props {
   bundle: Bundle;
 }
 
+type CheckoutStep = 'billing' | 'recipient' | 'payment';
+
+const STEP_TITLES: Record<CheckoutStep, string> = {
+  billing: 'Your billing address',
+  recipient: 'Recipient details',
+  payment: 'Review & pay',
+};
+
+const STEP_DESCRIPTIONS: Record<CheckoutStep, string> = {
+  billing: 'We only ask once. It is saved to your account for next time.',
+  recipient: 'Tell us where to deliver the gift in Nigeria.',
+  payment: 'Confirm your order details and enter your payment information.',
+};
+
 export function PurchasePanel({ bundle }: Props) {
   const isAdmin = useIsAdmin();
   return isAdmin ? <AdminShoppingBlocked action="place orders" /> : <CheckoutPanel bundle={bundle} />;
@@ -75,7 +91,9 @@ export function PurchasePanel({ bundle }: Props) {
 function CheckoutPanel({ bundle }: Props) {
   const { currency, convert, ready } = useUserCurrency();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState<'recipient' | 'payment'>('recipient');
+  // 'billing' comes first only when the account has no billing address yet.
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>('recipient');
+  const billing = useNeedsBilling();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const { mutateAsync: createOrder, isPending: creatingOrder } = useCreateOrder();
@@ -133,7 +151,12 @@ function CheckoutPanel({ bundle }: Props) {
       <Button
         size="lg"
         className="w-full gap-2"
-        onClick={() => { setCheckoutOpen(true); setCheckoutStep('recipient'); setOrder(null); }}
+        disabled={!billing.ready}
+        onClick={() => {
+          setCheckoutOpen(true);
+          setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
+          setOrder(null);
+        }}
       >
         <ShoppingBag className="h-4 w-4" />
         Continue to checkout
@@ -150,15 +173,14 @@ function CheckoutPanel({ bundle }: Props) {
           }`}
         >
           <DialogHeader>
-            <DialogTitle>
-              {checkoutStep === 'recipient' ? 'Recipient details' : 'Review & pay'}
-            </DialogTitle>
-            <DialogDescription>
-              {checkoutStep === 'recipient'
-                ? 'Tell us where to deliver the gift in Nigeria.'
-                : 'Confirm your order details and enter your payment information.'}
-            </DialogDescription>
+            <DialogTitle>{STEP_TITLES[checkoutStep]}</DialogTitle>
+            <DialogDescription>{STEP_DESCRIPTIONS[checkoutStep]}</DialogDescription>
           </DialogHeader>
+
+          {/* Step 0 — Billing address, only when the account has none yet */}
+          {checkoutStep === 'billing' && (
+            <BillingAddressForm submitLabel="Continue" silent onSaved={() => setCheckoutStep('recipient')} />
+          )}
 
           {/* Step 1 — Recipient details */}
           {checkoutStep === 'recipient' && (

@@ -7,7 +7,6 @@ import { Separator } from '@/components/ui/separator';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { ChatWidget } from '@/components/chat/chat-widget';
-import { AddressBanner } from '@/components/layout/address-banner';
 import { FaqSection } from '@/components/seo/faq-section';
 import { BundleCard } from '@/components/bundles/bundle-card';
 import { FeaturedReviews } from '@/components/reviews/featured-reviews';
@@ -80,7 +79,6 @@ export default async function HomePage() {
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
 			<Navbar />
-			<AddressBanner />
 
 			<main id="main-content" className="flex-1">
 				{/* Hero */}

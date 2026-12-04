@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
-import { getUserCurrency } from '@luvngift/shared';
+import { getUserCurrency, pricingCountry } from '@luvngift/shared';
 import { useAuthStore } from '@/store/auth.store';
+import { useGeoCountry } from './use-geo-country';
 
 interface ExchangeRates { GBP: number; CAD: number }
 
@@ -43,9 +44,12 @@ export function useExchangeRates() {
 }
 
 /** Returns the user's currency and a function to convert a USD-cent amount to their currency.
- *  `ready` is false until both the component has mounted (Zustand rehydrated) AND real
- *  exchange rates have loaded from the API. Callers must show a skeleton when ready is false
- *  to avoid showing a price that changes when rates arrive. */
+ *  The currency follows the saved billing country when there is one (that is
+ *  what they are charged in); until then, the country their IP points to.
+ *  `ready` is false until the component has mounted, real exchange rates have
+ *  loaded from the API, the user (if signed in) has loaded and the IP country
+ *  is known or given up on. Callers must show a skeleton when ready is false
+ *  to avoid showing a price that changes a moment later. */
 export function useUserCurrency() {
   const { user, isAuthenticated } = useAuthStore();
   const { data: rates, isSuccess, isError } = useExchangeRates();
@@ -53,7 +57,13 @@ export function useUserCurrency() {
 
   useEffect(() => { setMounted(true); }, []);
 
-  const currency = getUserCurrency(user?.buyerCountry);
+  // If authenticated but user hasn't loaded yet from useMe(), buyerCountry is
+  // unknown — show skeleton to avoid showing a price that flips currency.
+  const userReady = !isAuthenticated || user !== null;
+  // The IP is only asked when no billing country is saved: a saved one wins.
+  const geo = useGeoCountry(mounted && userReady && !user?.buyerCountry);
+
+  const currency = getUserCurrency(pricingCountry(user?.buyerCountry, geo.country));
 
   const convert = (usdCents: number): number => {
     const r = rates ?? (isError ? FALLBACK_RATES : null);
@@ -63,10 +73,7 @@ export function useUserCurrency() {
     return usdCents;
   };
 
-  // If authenticated but user hasn't loaded yet from useMe(), buyerCountry is
-  // unknown — show skeleton to avoid showing USD price that flips to CAD/GBP.
-  const userReady = !isAuthenticated || user !== null;
-  const ready = mounted && (isSuccess || isError) && userReady;
+  const ready = mounted && (isSuccess || isError) && userReady && geo.settled;
 
   return { currency, convert, ready };
 }

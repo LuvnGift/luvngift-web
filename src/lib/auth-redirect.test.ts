@@ -63,7 +63,6 @@ describe('adminRedirectFor', () => {
     ['/account/subscriptions/x', '/admin/subscriptions'],
     ['/orders', '/admin/orders'],
     ['/orders/cabc123', '/admin/orders'],
-    ['/setup-location', '/admin'],
   ])('sends an admin on %s to %s', (pathname, destination) => {
     expect(adminRedirectFor(pathname)).toBe(destination);
   });

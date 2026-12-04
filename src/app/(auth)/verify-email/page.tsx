@@ -48,9 +48,9 @@ function VerifyEmailInner() {
             <AuthIcon tone="success"><CheckCircle className="h-7 w-7" /></AuthIcon>
             <div className="space-y-1">
               <p className="font-semibold">Email verified!</p>
-              <p className="text-sm text-muted-foreground">Sign in to finish setting up your profile.</p>
+              <p className="text-sm text-muted-foreground">Sign in to start sending gifts.</p>
             </div>
-            <Link href="/login?redirect=/setup-location" className={AUTH_PRIMARY_BUTTON}>Sign in</Link>
+            <Link href="/login" className={AUTH_PRIMARY_BUTTON}>Sign in</Link>
           </>
         )}
         {status === 'error' && (

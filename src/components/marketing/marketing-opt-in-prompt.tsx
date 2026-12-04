@@ -22,7 +22,7 @@ import {
  */
 const QUIET_SECTIONS = [
   '/admin', '/ops', '/vendor',
-  '/login', '/register', '/2fa', '/forgot-password', '/reset-password', '/verify-email', '/setup-location', '/auth',
+  '/login', '/register', '/2fa', '/forgot-password', '/reset-password', '/verify-email', '/auth',
   '/custom', '/subscriptions/new', '/unsubscribe',
   '/privacy', '/terms', '/cookie-policy', '/refund-policy', '/substitution-policy', '/vendor-agreement', '/account-deletion',
 ];

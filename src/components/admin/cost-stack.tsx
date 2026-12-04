@@ -84,13 +84,45 @@ export function CostStackInputs<T extends StackValues>({
     // Only when the defaults arrive or the stack is blanked, not on every keystroke.
   }, [defaults, value.packagingMajor === '' && value.platformPercent === '']);
   const highFee = defaults ? String(pricingFeeNgn(defaults) / 100) : '';
+  // An item priced before keeps its own packaging and share; say when Settings now differ.
+  const packagingDefault = defaults ? String(defaults.defaultPackagingNgn / 100) : null;
+  const platformDefault = defaults ? String(defaults.defaultPlatformPercent) : null;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field id={`${idPrefix}-goods`} label={goodsLabel} hint={goodsHint} placeholder="85000" value={value.sourcingMajor} error={errors.sourcingMajor} onChange={set('sourcingMajor')} readOnly={goodsReadOnly} />
-      <Field id={`${idPrefix}-platform`} label="Platform share (%)" hint="What Luvngift keeps of the price, after card fees." placeholder="25" value={value.platformPercent} error={errors.platformPercent} onChange={set('platformPercent')} />
-      <Field id={`${idPrefix}-packaging`} label="Packaging (₦)" hint="The Luvngift box and wrapping we send the partner. Our cost; 0 if none." placeholder="2000" value={value.packagingMajor} error={errors.packagingMajor} onChange={set('packagingMajor')} />
+      <div className="space-y-1">
+        <Field id={`${idPrefix}-platform`} label="Platform share (%)" hint="What Luvngift keeps of the price, after card fees." placeholder="25" value={value.platformPercent} error={errors.platformPercent} onChange={set('platformPercent')} />
+        <DefaultHint current={value.platformPercent} fallback={platformDefault} label={`${platformDefault}%`} onUse={set('platformPercent')} />
+      </div>
+      <div className="space-y-1">
+        <Field id={`${idPrefix}-packaging`} label="Packaging (₦)" hint="The Luvngift box and wrapping we send the partner. Our cost; 0 if none." placeholder="2000" value={value.packagingMajor} error={errors.packagingMajor} onChange={set('packagingMajor')} />
+        <DefaultHint current={value.packagingMajor} fallback={packagingDefault} label={packagingDefault ? naira(Number(packagingDefault) * 100) : ''} onUse={set('packagingMajor')} />
+      </div>
       <Field id={`${idPrefix}-fee`} label="Fulfilment fee (₦, High band)" hint="Set in Settings → Fulfilment. Every price uses the High band so it covers any state." placeholder="" value={highFee} onChange={() => undefined} readOnly />
     </div>
+  );
+}
+
+/** "Settings default is X · Use default", shown only when the field differs from Settings. */
+function DefaultHint({
+  current,
+  fallback,
+  label,
+  onUse,
+}: {
+  current: string;
+  fallback: string | null;
+  label: string;
+  onUse: (v: string) => void;
+}) {
+  if (fallback === null || current === '' || Number(current) === Number(fallback)) return null;
+  return (
+    <p className="text-xs text-amber-700">
+      Settings default is {label}.{' '}
+      <button type="button" className="underline hover:no-underline" onClick={() => onUse(fallback)}>
+        Use default
+      </button>
+    </p>
   );
 }
 
@@ -103,8 +135,10 @@ export function StackSummary({ quote }: { quote: StackQuote }) {
       Costs {naira(cost)} (goods {naira(stack.goodsNgn)} + fulfilment fee {naira(stack.fulfilmentFeeNgn)} (High band) + packaging{' '}
       {naira(stack.packagingNgn)}) = {money(Math.round(quote.costUsdCents), 'USD')} at ₦{rates.NGN.toLocaleString('en-NG')}/US$,
       divided by {100 - quote.deductionPercent}% (platform {pct(quote.platformBps)} + FX buffer {quote.fxBufferPercent}% +
-      dearest card fee {Math.max(...Object.values(quote.cardFeePercent))}%) = <strong className="text-foreground">{money(quote.usdCents, 'USD')}</strong>.
-      The customer sees this one price; the partner is paid goods + the fee for the recipient's band.
+      card fees {Math.max(...Object.values(quote.cardFeePercent))}%, the highest of US$/CA$/£ so every currency keeps the
+      platform share) = <strong className="text-foreground">{money(quote.usdCents, 'USD')}</strong>.
+      The customer sees this one price; the partner is paid goods + the fee for the recipient's band. The FX buffer is
+      part of what the customer pays: it stays with Luvngift unless the naira strengthens before you republish.
     </p>
   );
 }

@@ -46,7 +46,6 @@ const ADMIN_REDIRECTS: Array<[section: string, destination: string]> = [
   ['/account/subscriptions', '/admin/subscriptions'],
   ['/account', ADMIN_PROFILE_PATH],
   ['/orders', '/admin/orders'],
-  ['/setup-location', '/admin'],
 ];
 
 /** Where to send an admin requesting `pathname`, or null to let them through. */
