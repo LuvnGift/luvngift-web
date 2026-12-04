@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MapPin } from 'lucide-react';
 import {
   COUNTRIES,
   getUserCurrency,
@@ -97,14 +96,6 @@ export function BillingAddressForm({ submitLabel, onSaved, silent = false }: Pro
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3 text-[13px] text-muted-foreground">
-        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <p>
-          Your own address, not the delivery address in Nigeria. Your country sets the currency you pay
-          in: Canadian dollars in Canada, British pounds in the UK and US dollars everywhere else.
-        </p>
-      </div>
-
       <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="buyerCountry">Country</Label>
