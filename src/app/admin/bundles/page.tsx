@@ -30,6 +30,7 @@ import { AdminPagination } from '@/components/admin/admin-pagination';
 import { toast } from 'sonner';
 import { bundlePricingFormSchema, toBundlePricingInput, type BundlePricingFormValues } from '@/lib/admin-schemas';
 import { BundlePricingFields, BundlePricingDialog, EMPTY_BUNDLE_PRICING } from './bundle-pricing';
+import { BundleItemsEditor } from './bundle-items-editor';
 import type { Bundle, Occasion } from '@luvngift/shared';
 
 // Local extension: the installed @luvngift/shared types may not yet include the
@@ -78,7 +79,7 @@ const bundleFormSchema = z.object({
     .optional(),
 });
 
-type BundleFormValues = z.infer<typeof bundleFormSchema>;
+export type BundleFormValues = z.infer<typeof bundleFormSchema>;
 
 const defaultValues: BundleFormValues = {
   occasionId: '',
@@ -121,9 +122,6 @@ function BundleForm({
 }) {
   const { fields: imageFields, append: appendImage, remove: removeImage } =
     useFieldArray({ control: form.control, name: 'images' });
-
-  const { fields: itemFields, append: appendItem, remove: removeItem } =
-    useFieldArray({ control: form.control, name: 'items' });
 
   const { fields: faqFields, append: appendFaq, remove: removeFaq } =
     useFieldArray({ control: form.control, name: 'faqs' });
@@ -219,63 +217,7 @@ function BundleForm({
       </div>
 
       {/* Items */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label>Bundle Items</Label>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => appendItem({ name: '', description: '', quantity: 1 })}
-          >
-            <Plus className="h-3 w-3 mr-1" />
-            Add Item
-          </Button>
-        </div>
-        {itemFields.map((field, idx) => (
-          <div key={field.id} className="rounded-lg border p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Item {idx + 1}</span>
-              {itemFields.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => removeItem(idx)}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
-              )}
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2">
-                <FloatingInput
-                  id={`bundle-item-${idx}-name`}
-                  label="Item name"
-                  error={form.formState.errors.items?.[idx]?.name?.message}
-                  {...form.register(`items.${idx}.name`)}
-                />
-              </div>
-              <FloatingInput
-                id={`bundle-item-${idx}-qty`}
-                label="Qty"
-                type="number"
-                min="1"
-                error={form.formState.errors.items?.[idx]?.quantity?.message}
-                {...form.register(`items.${idx}.quantity`)}
-              />
-            </div>
-            <FloatingInput
-              id={`bundle-item-${idx}-description`}
-              label="Description (optional)"
-              {...form.register(`items.${idx}.description`)}
-            />
-          </div>
-        ))}
-        {form.formState.errors.items && !Array.isArray(form.formState.errors.items) && (
-          <p className="text-xs text-destructive">{(form.formState.errors.items as any).message}</p>
-        )}
-      </div>
+      <BundleItemsEditor form={form} />
       </div>
       </div>
 
