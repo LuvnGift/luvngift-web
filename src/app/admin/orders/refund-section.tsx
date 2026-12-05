@@ -3,9 +3,7 @@
 import { useState } from 'react';
 import { Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -180,25 +178,24 @@ function IssueRefundDialog({ order, remaining, onClose }: { order: any; remainin
         </fieldset>
 
         {mode === 'partial' && (
-          <div className="space-y-1.5">
-            <Label htmlFor="refund-amount">Amount ({currency})</Label>
-            <Input
-              id="refund-amount"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
-            />
-            {amount && !valid && (
-              <p className="text-xs text-destructive">Enter an amount up to {money(remaining, currency)}.</p>
-            )}
-          </div>
+          <FloatingInput
+            id="refund-amount"
+            label={`Amount (${currency})`}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+            error={amount && !valid ? `Enter an amount up to ${money(remaining, currency)}.` : undefined}
+          />
         )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="refund-reason">Reason (internal, kept in the audit log)</Label>
-          <Textarea id="refund-reason" rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </div>
+        <FloatingTextarea
+          id="refund-reason"
+          label="Reason (internal, kept in the audit log)"
+          rows={2}
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose} disabled={refund.isPending}>Cancel</Button>
@@ -227,17 +224,14 @@ function RefundRequestDialog({ orderId, close, onClose }: { orderId: string; clo
               : 'Record that the customer asked for a refund. You will be alerted if it is not refunded within 5 business days.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="refund-request-note">Note</Label>
-          <Textarea
-            id="refund-request-note"
-            rows={3}
-            maxLength={1000}
-            placeholder={close ? 'Why no refund is due' : 'What the customer asked for, and where (email, chat)'}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
+        <FloatingTextarea
+          id="refund-request-note"
+          label={close ? 'Why no refund is due' : 'What the customer asked for, and where (email, chat)'}
+          rows={3}
+          maxLength={1000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose} disabled={request.isPending}>Cancel</Button>
           <Button

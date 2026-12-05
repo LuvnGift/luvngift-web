@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ShoppingBag } from 'lucide-react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,13 +15,10 @@ import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
 import { formatCurrency, formatMoney } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -31,6 +29,13 @@ import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
 import { formatPoints, pointsValue } from '@luvngift/shared';
+import { withRedirect } from '@/lib/auth-return';
+import {
+  clearPendingCheckout,
+  markPendingCheckoutResumed,
+  pendingCheckoutFor,
+  savePendingCheckout,
+} from '@/lib/pending-checkout';
 
 /** Points columns the API added after the last shared-package publish. */
 type Order = SharedOrder & { pointsRedeemed?: number; pointsDiscount?: number };
@@ -103,12 +108,48 @@ function CheckoutPanel({ bundle }: Props) {
   const { data: points } = usePoints(isAuthenticated && checkoutOpen);
   const [usePointsOnOrder, setUsePointsOnOrder] = useState(false);
   const canUsePoints = !!points && points.balance >= points.minRedeem;
+  const router = useRouter();
+  const returnPath = `/bundles/${bundle.slug}`;
 
-  const { register, handleSubmit, formState: { errors }, control } = useForm<RecipientForm>({
+  const { register, handleSubmit, formState: { errors }, control, reset } = useForm<RecipientForm>({
     resolver: zodResolver(recipientSchema),
   });
 
+  /** Opens checkout, filled in from a checkout saved before sign-in if there is one. */
+  const openCheckout = useCallback(() => {
+    const saved = pendingCheckoutFor('bundle', returnPath);
+    const prefill = saved ? recipientSchema.partial().safeParse(saved.data) : null;
+    if (prefill?.success) reset(prefill.data);
+    setCheckoutOpen(true);
+    setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
+    setOrder(null);
+  }, [returnPath, reset, billing.needsBilling]);
+
+  // Back from signing in or signing up with a checkout saved for this bundle:
+  // reopen it once, filled in. Never submitted for them: they review and press
+  // Continue themselves. A new account has no billing address, so that comes first.
+  useEffect(() => {
+    if (!isAuthenticated || !billing.ready) return;
+    const saved = pendingCheckoutFor('bundle', returnPath);
+    if (!saved || saved.resumed) return;
+    markPendingCheckoutResumed();
+    openCheckout();
+  }, [isAuthenticated, billing.ready, returnPath, openCheckout]);
+
+  /** Keeps what they typed and sends them to sign in, coming back here after. */
+  const sendToSignIn = (data: RecipientForm) => {
+    const path = savePendingCheckout({ kind: 'bundle', returnPath, label: bundle.name, data });
+    router.push(withRedirect('/login', path));
+  };
+
   const handleRecipientSubmit = async (data: RecipientForm) => {
+    // Signed out: the API would refuse the order (401). Ask them to sign in or
+    // create an account instead, keeping the details for when they return.
+    if (!isAuthenticated) {
+      toast.info('Sign in or create an account to finish. Your details are saved.');
+      sendToSignIn(data);
+      return;
+    }
     const payload = {
       recipientName: `${data.firstName} ${data.lastName}`,
       recipientPhone: data.recipientPhone,
@@ -129,12 +170,22 @@ function CheckoutPanel({ bundle }: Props) {
           ...(usePointsOnOrder && canUsePoints ? { redeemPoints: points!.balance } : {}),
         } as Parameters<typeof createOrder>[0]);
         setOrder(targetOrder);
+        clearPendingCheckout();
       }
       const intent = await createPaymentIntent({ orderId: targetOrder.id });
       setClientSecret(intent.clientSecret);
       setCheckoutStep('payment');
-    } catch {
-      // errors handled in hooks
+    } catch (err: any) {
+      // Signed in when the dialog opened, but the session has since ended.
+      if (err?.response?.status === 401) {
+        if (!useAuthStore.getState().isAuthenticated) {
+          sendToSignIn(data);
+        } else {
+          // The session could not be renewed (network, deploy): not signed out.
+          toast.error('We could not confirm you are signed in. Please try again.');
+        }
+      }
+      // Anything else is reported by the hooks.
     }
   };
 
@@ -152,11 +203,7 @@ function CheckoutPanel({ bundle }: Props) {
         size="lg"
         className="w-full gap-2"
         disabled={!billing.ready}
-        onClick={() => {
-          setCheckoutOpen(true);
-          setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
-          setOrder(null);
-        }}
+        onClick={openCheckout}
       >
         <ShoppingBag className="h-4 w-4" />
         Continue to checkout
@@ -185,84 +232,62 @@ function CheckoutPanel({ bundle }: Props) {
           {/* Step 1 — Recipient details */}
           {checkoutStep === 'recipient' && (
             <form onSubmit={handleSubmit(handleRecipientSubmit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="firstName">First name</Label>
-                  <Input id="firstName" {...register('firstName')} placeholder="First name" />
-                  {errors.firstName && <p className="text-destructive text-xs">{errors.firstName.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="lastName">Last name</Label>
-                  <Input id="lastName" {...register('lastName')} placeholder="Last name" />
-                  {errors.lastName && <p className="text-destructive text-xs">{errors.lastName.message}</p>}
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                <FloatingInput
+                  id="firstName"
+                  label="First name"
+                  error={errors.firstName?.message}
+                  {...register('firstName')}
+                />
+                <FloatingInput
+                  id="lastName"
+                  label="Last name"
+                  error={errors.lastName?.message}
+                  {...register('lastName')}
+                />
               </div>
 
               <Controller
                 control={control}
                 name="recipientPhone"
                 render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="recipientPhone">Recipient phone</Label>
-                    <Input
-                      id="recipientPhone"
-                      inputMode="numeric"
-                      placeholder="080-1234-567"
-                      value={formatPhone(field.value ?? '')}
-                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    />
-                    {errors.recipientPhone && <p className="text-destructive text-xs">{errors.recipientPhone.message}</p>}
-                  </div>
+                  <FloatingInput
+                    id="recipientPhone"
+                    label="Recipient phone"
+                    hint="Their Nigerian number, e.g. 080-1234-567."
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={formatPhone(field.value ?? '')}
+                    onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                    onBlur={field.onBlur}
+                    error={errors.recipientPhone?.message}
+                  />
                 )}
               />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="street">
-                  Delivery street address <span className="text-muted-foreground text-xs">(Nigeria)</span>
-                </Label>
-                <Input id="street" {...register('street')} placeholder="House number, street name" />
-                {errors.street && <p className="text-destructive text-xs">{errors.street.message}</p>}
+              <FloatingInput
+                id="street"
+                label="Delivery street address (Nigeria)"
+                error={errors.street?.message}
+                {...register('street')}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <FloatingInput id="city" label="City" error={errors.city?.message} {...register('city')} />
+                <FloatingSelect id="state" label="State" error={errors.state?.message} {...register('state')}>
+                  <option value="">Select state</option>
+                  {NIGERIAN_STATES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </FloatingSelect>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
-                  <Input id="city" {...register('city')} placeholder="Lagos" />
-                  {errors.city && <p className="text-destructive text-xs">{errors.city.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <Label>State</Label>
-                  <Controller
-                    control={control}
-                    name="state"
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger aria-label="Delivery state">
-                          <SelectValue placeholder="Select state" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {NIGERIAN_STATES.map((s) => (
-                            <SelectItem key={s} value={s}>{s}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.state && <p className="text-destructive text-xs">{errors.state.message}</p>}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="personalMessage">
-                  Personal message <span className="text-muted-foreground text-xs">(optional)</span>
-                </Label>
-                <Textarea
-                  id="personalMessage"
-                  {...register('personalMessage')}
-                  placeholder="A warm message for the recipient..."
-                  rows={3}
-                />
-              </div>
+              <FloatingTextarea
+                id="personalMessage"
+                label="Personal message (optional)"
+                rows={3}
+                {...register('personalMessage')}
+              />
 
               {canUsePoints && !order && (
                 <label className="flex items-start gap-2.5 rounded-md border p-3 text-sm cursor-pointer hover:bg-muted/40 transition-colors">
@@ -282,10 +307,17 @@ function CheckoutPanel({ bundle }: Props) {
                 </label>
               )}
 
+              {!isAuthenticated && (
+                <p className="text-muted-foreground text-xs">
+                  Next, you&apos;ll sign in or create an account before paying. We&apos;ll keep these
+                  details for you.
+                </p>
+              )}
+
               <Button type="submit" className="w-full" disabled={creatingOrder || updatingOrder || creatingIntent}>
                 {(creatingOrder || updatingOrder || creatingIntent) ? (
                   <><Spinner size="sm" className="mr-2" />Setting up payment...</>
-                ) : 'Continue to payment'}
+                ) : isAuthenticated ? 'Continue to payment' : 'Sign in to continue'}
               </Button>
             </form>
           )}

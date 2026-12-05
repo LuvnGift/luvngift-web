@@ -10,9 +10,7 @@ import {
 } from '@luvngift/shared';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { FieldError } from '@/components/ui/field-error';
+import { FloatingInput } from '@/components/ui/floating-field';
 
 /**
  * The partner's bank-details form, built for a phone. Write-only: nothing on
@@ -129,33 +127,44 @@ function BankForm({
         </p>
       </header>
 
-      <Field id="bankName" label="Bank name" error={errors.bankName}>
-        <Input id="bankName" autoComplete="off" value={form.bankName} onChange={set('bankName')} placeholder="e.g. GTBank" />
-      </Field>
-      <Field id="accountNumber" label={`Account number (${NUBAN_LENGTH} digits)`} error={errors.accountNumber}>
-        <Input
-          id="accountNumber"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={NUBAN_LENGTH}
-          value={form.accountNumber}
-          onChange={set('accountNumber')}
-        />
-      </Field>
-      <Field id="confirmAccountNumber" label="Type the account number again" error={errors.confirmAccountNumber}>
-        <Input
-          id="confirmAccountNumber"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={NUBAN_LENGTH}
-          value={form.confirmAccountNumber}
-          onChange={set('confirmAccountNumber')}
-          onPaste={(e) => e.preventDefault()}
-        />
-      </Field>
-      <Field id="accountName" label="Account name, exactly as your bank shows it" error={errors.accountName}>
-        <Input id="accountName" autoComplete="off" value={form.accountName} onChange={set('accountName')} />
-      </Field>
+      <FloatingInput
+        id="bankName"
+        label="Bank name"
+        hint="For example GTBank."
+        autoComplete="off"
+        value={form.bankName}
+        onChange={set('bankName')}
+        error={errors.bankName}
+      />
+      <FloatingInput
+        id="accountNumber"
+        label={`Account number (${NUBAN_LENGTH} digits)`}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={NUBAN_LENGTH}
+        value={form.accountNumber}
+        onChange={set('accountNumber')}
+        error={errors.accountNumber}
+      />
+      <FloatingInput
+        id="confirmAccountNumber"
+        label="Type the account number again"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={NUBAN_LENGTH}
+        value={form.confirmAccountNumber}
+        onChange={set('confirmAccountNumber')}
+        onPaste={(e) => e.preventDefault()}
+        error={errors.confirmAccountNumber}
+      />
+      <FloatingInput
+        id="accountName"
+        label="Account name, exactly as your bank shows it"
+        autoComplete="off"
+        value={form.accountName}
+        onChange={set('accountName')}
+        error={errors.accountName}
+      />
 
       <p className="flex gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 shrink-0" />
@@ -168,16 +177,6 @@ function BankForm({
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save bank details'}
       </Button>
     </form>
-  );
-}
-
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      <FieldError message={error} />
-    </div>
   );
 }
 

@@ -33,7 +33,7 @@ import {
 } from '@luvngift/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput, FloatingSelect } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import {
   nairaLabel,
@@ -47,7 +47,6 @@ import {
   usePartnerPayoutSummary,
 } from '@/hooks/use-partners';
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
 
 const METHOD_LABELS: Record<BankVerificationMethod, string> = {
   NAME_CHECK: "Bank app name check (the bank showed the account holder's name)",
@@ -79,14 +78,15 @@ const EVENT_LABELS: Record<PayoutEventKind, string> = {
 
 const when = (iso: string) => new Date(iso).toLocaleString();
 
-function TotpInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** Several of these can be open at once on this page, so each caller names its own id. */
+function TotpInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
-    <Input
+    <FloatingInput
+      id={id}
+      label="2FA code"
       inputMode="numeric"
       autoComplete="one-time-code"
       maxLength={6}
-      placeholder="2FA code"
-      aria-label="2FA code"
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
     />
@@ -230,12 +230,14 @@ function BankLinkSection({
               strength of an email or message alone.
             </p>
           )}
-          <Input
-            placeholder={hasCurrent ? 'How you confirmed, e.g. called back on the number on file' : 'Why, e.g. the first link expired'}
+          <FloatingInput
+            id="bank-link-reason"
+            label={hasCurrent ? 'How you confirmed' : 'Why'}
+            hint={hasCurrent ? 'For example: called back on the number on file.' : 'For example: the first link expired.'}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          <TotpInput value={totpCode} onChange={setTotpCode} />
+          <TotpInput id="bank-link-totp" value={totpCode} onChange={setTotpCode} />
           <div className="flex gap-2">
             <Button size="sm" disabled={!parsed.success || send.isPending} onClick={() => parsed.success && send.mutate(parsed.data, { onSuccess: done })}>
               {live ? 'Send a new link (cancels the current one)' : 'Send link'}
@@ -281,10 +283,22 @@ function BankForm({ vendorId, hasCurrent, onDone }: { vendorId: string; hasCurre
           about the change, and the new account cannot be paid until verified.
         </p>
       )}
-      <Input placeholder="Bank name" value={form.bankName} onChange={set('bankName')} />
-      <Input placeholder="Account number (10 digits)" inputMode="numeric" maxLength={10} value={form.accountNumber} onChange={set('accountNumber')} />
-      <Input placeholder="Account name, exactly as the bank shows it" value={form.accountName} onChange={set('accountName')} />
-      <TotpInput value={form.totpCode} onChange={(v) => setForm({ ...form, totpCode: v })} />
+      <FloatingInput id="bank-name" label="Bank name" value={form.bankName} onChange={set('bankName')} />
+      <FloatingInput
+        id="bank-account-number"
+        label="Account number (10 digits)"
+        inputMode="numeric"
+        maxLength={10}
+        value={form.accountNumber}
+        onChange={set('accountNumber')}
+      />
+      <FloatingInput
+        id="bank-account-name"
+        label="Account name, exactly as the bank shows it"
+        value={form.accountName}
+        onChange={set('accountName')}
+      />
+      <TotpInput id="bank-save-totp" value={form.totpCode} onChange={(v) => setForm({ ...form, totpCode: v })} />
       {form.accountNumber && form.totpCode.length === 6 && firstError && <p className="text-xs text-destructive">{firstError}</p>}
       <div className="flex gap-2">
         <Button size="sm" disabled={!parsed.success || save.isPending} onClick={() => parsed.success && save.mutate(parsed.data, { onSuccess: onDone })}>
@@ -306,11 +320,22 @@ function VerifyForm({ vendorId }: { vendorId: string }) {
   return (
     <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50/50 p-3">
       <p className="text-xs font-medium">Verify these details</p>
-      <select className={`${SELECT} w-full`} value={method} onChange={(e) => setMethod(e.target.value as BankVerificationMethod)} aria-label="How you checked">
+      <FloatingSelect
+        id="bank-verify-method"
+        label="How you checked"
+        value={method}
+        onChange={(e) => setMethod(e.target.value as BankVerificationMethod)}
+      >
         {BANK_VERIFICATION_METHODS.map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}</option>)}
-      </select>
-      <Input placeholder="What you saw, e.g. the name the bank app showed" value={note} onChange={(e) => setNote(e.target.value)} />
-      <TotpInput value={totpCode} onChange={setTotpCode} />
+      </FloatingSelect>
+      <FloatingInput
+        id="bank-verify-note"
+        label="What you saw"
+        hint="For example: the name the bank app showed."
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <TotpInput id="bank-verify-totp" value={totpCode} onChange={setTotpCode} />
       <Button size="sm" disabled={!parsed.success || verify.isPending} onClick={() => parsed.success && verify.mutate(parsed.data)}>
         Mark verified
       </Button>
@@ -413,13 +438,24 @@ export function AdjustmentCard({ vendorId }: { vendorId: string }) {
       <CardHeader><CardTitle className="text-base">Adjust what they are owed</CardTitle></CardHeader>
       <CardContent className="space-y-2 text-sm">
         <p className="text-xs text-muted-foreground">Netted off in their next payout batch. The reason appears on their statement.</p>
-        <select className={`${SELECT} w-full`} value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)} aria-label="Direction">
+        <FloatingSelect
+          id="adjust-direction"
+          label="Direction"
+          value={direction}
+          onChange={(e) => setDirection(e.target.value as typeof direction)}
+        >
           <option value="they-owe">They owe us (we overpaid, or an order was paid and then cancelled)</option>
           <option value="owe-them">We owe them more (we underpaid)</option>
-        </select>
-        <Input placeholder="Amount in naira, e.g. 5000" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Input placeholder="Reason, in words the partner will understand" value={reason} onChange={(e) => setReason(e.target.value)} />
-        <TotpInput value={totpCode} onChange={setTotpCode} />
+        </FloatingSelect>
+        <FloatingInput id="adjust-amount" label="Amount in naira" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <FloatingInput
+          id="adjust-reason"
+          label="Reason"
+          note="In words the partner will understand: it appears on their statement."
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <TotpInput id="adjust-totp" value={totpCode} onChange={setTotpCode} />
         {amount && reason && totpCode.length === 6 && firstError && <p className="text-xs text-destructive">{firstError}</p>}
         <Button
           size="sm"

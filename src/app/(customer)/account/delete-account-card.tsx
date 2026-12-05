@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput, FloatingPassword } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -105,44 +104,34 @@ export function DeleteAccountCard({ hasPassword, twoFactorEnabled }: Props) {
             </DialogHeader>
 
             {hasPassword && (
-              <div className="space-y-1.5">
-                <Label htmlFor="delete-password">Password</Label>
-                <Input
-                  id="delete-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+              <FloatingPassword
+                id="delete-password"
+                label="Password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             )}
 
             {twoFactorEnabled && (
-              <div className="space-y-1.5">
-                <Label htmlFor="delete-totp">Authenticator code</Label>
-                <Input
-                  id="delete-totp"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="000000"
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value.trim())}
-                />
-              </div>
+              <FloatingInput
+                id="delete-totp"
+                label="Authenticator code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.trim())}
+              />
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="delete-confirm">
-                Type <span className="font-mono font-semibold">DELETE</span> to confirm
-              </Label>
-              <Input
-                id="delete-confirm"
-                autoComplete="off"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-            </div>
+            <FloatingInput
+              id="delete-confirm"
+              label="Type DELETE to confirm"
+              autoComplete="off"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
 
             {errorMessage && (
               <p role="alert" className="text-sm text-destructive">{errorMessage}</p>

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { withRedirect } from '@/lib/auth-return';
+import { readPendingCheckout, type PendingCheckout } from '@/lib/pending-checkout';
 import Link from 'next/link';
 import {
   AUTH_NARROW,
@@ -24,6 +26,11 @@ const SUBTITLE: Record<Status, string> = {
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<Status>('loading');
+  // A checkout this browser saved before sign-up. Usually this page opens in a
+  // new tab from the email, so ?redirect= cannot reach it; localStorage can.
+  // Read after mount: the server render has no storage.
+  const [pending, setPending] = useState<PendingCheckout | null>(null);
+  useEffect(() => setPending(readPendingCheckout()), []);
 
   useEffect(() => {
     const token = searchParams.get('token');
@@ -48,9 +55,15 @@ function VerifyEmailInner() {
             <AuthIcon tone="success"><CheckCircle className="h-7 w-7" /></AuthIcon>
             <div className="space-y-1">
               <p className="font-semibold">Email verified!</p>
-              <p className="text-sm text-muted-foreground">Sign in to start sending gifts.</p>
+              <p className="text-sm text-muted-foreground">
+                {pending
+                  ? `Sign in to finish sending ${pending.label}. Your details are saved.`
+                  : 'Sign in to start sending gifts.'}
+              </p>
             </div>
-            <Link href="/login" className={AUTH_PRIMARY_BUTTON}>Sign in</Link>
+            <Link href={withRedirect('/login', pending?.returnPath)} className={AUTH_PRIMARY_BUTTON}>
+              {pending ? 'Sign in and continue' : 'Sign in'}
+            </Link>
           </>
         )}
         {status === 'error' && (

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +10,8 @@ import { useRegister } from '@/hooks/use-auth';
 import Link from 'next/link';
 import { isAdultDateOfBirth, latestAdultDateOfBirth, MARKETING_CONSENT_TEXT, MARKETING_OPT_IN_HEADLINE } from '@luvngift/shared';
 import { rememberGoogleOptIn } from '@/lib/google-signup-consent';
+import { rememberGoogleReturn, withRedirect } from '@/lib/auth-return';
+import { Spinner } from '@/components/ui/spinner';
 import {
   AUTH_PRIMARY_BUTTON,
   AuthCard,
@@ -36,8 +39,14 @@ const registerFormSchema = registerSchema
 
 type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
-export default function RegisterPage() {
-  const { mutate: register, isPending, error } = useRegister();
+const TITLE = 'Create account';
+const SUBTITLE = 'Start sending gifts to Nigeria today';
+
+function RegisterInner() {
+  // Where the buyer was going (e.g. a checkout they started): carried to the
+  // login page they land on after signing up, and across Google.
+  const redirect = useSearchParams().get('redirect');
+  const { mutate: register, isPending, error } = useRegister(redirect);
   // One box for both ways in: the form and "Continue with Google".
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const { register: field, handleSubmit, formState: { errors } } = useForm<RegisterFormValues>({
@@ -50,7 +59,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthCard title="Create account" subtitle="Start sending gifts to Nigeria today" panel="register">
+    <AuthCard title={TITLE} subtitle={SUBTITLE} panel="register">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/*
           Paired fields: two columns from sm up, one column on phones. No
@@ -124,7 +133,12 @@ export default function RegisterPage() {
             {isPending ? 'Creating account...' : 'Create account'}
           </button>
           <span className="text-center text-xs text-muted-foreground" aria-hidden="true">or</span>
-          <GoogleButton onClick={() => rememberGoogleOptIn(marketingOptIn)} />
+          <GoogleButton
+            onClick={() => {
+              rememberGoogleOptIn(marketingOptIn);
+              rememberGoogleReturn(redirect);
+            }}
+          />
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
@@ -136,11 +150,28 @@ export default function RegisterPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/login" className="font-semibold text-primary underline underline-offset-4">
+          <Link href={withRedirect('/login', redirect)} className="font-semibold text-primary underline underline-offset-4">
             Sign in
           </Link>
         </p>
       </form>
     </AuthCard>
+  );
+}
+
+// useSearchParams needs a Suspense boundary on a prerendered page.
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthCard title={TITLE} subtitle={SUBTITLE} panel="register">
+          <div className="flex justify-center py-12">
+            <Spinner size="lg" />
+          </div>
+        </AuthCard>
+      }
+    >
+      <RegisterInner />
+    </Suspense>
   );
 }

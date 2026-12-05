@@ -7,8 +7,7 @@ import { z } from 'zod';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useSetVendorActive } from '@/hooks/use-admin';
 
@@ -79,21 +78,14 @@ export default function VendorActiveModal({ open, onClose, vendorId, vendorName,
           </DialogHeader>
 
           <form onSubmit={deactivateForm.handleSubmit(onDeactivate)} className="space-y-4 pt-2" noValidate>
-            <div className="space-y-1.5">
-              <Label htmlFor="vam-reason">
-                Reason for deactivation <span className="text-destructive">*</span>
-              </Label>
-              <Textarea
-                id="vam-reason"
-                {...deactivateForm.register('reason')}
-                placeholder="e.g. Repeated late deliveries, temporarily suspending account pending review..."
-                rows={3}
-              />
-              {deactivateForm.formState.errors.reason && (
-                <p className="text-destructive text-xs">{deactivateForm.formState.errors.reason.message}</p>
-              )}
-              <p className="text-xs text-muted-foreground">This reason will be included in the email sent to the vendor.</p>
-            </div>
+            <FloatingTextarea
+              id="vam-reason"
+              label="Reason for deactivation"
+              rows={3}
+              error={deactivateForm.formState.errors.reason?.message}
+              note="Included in the email sent to the vendor, e.g. repeated late deliveries, suspended pending review."
+              {...deactivateForm.register('reason')}
+            />
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={onClose} disabled={setActive.isPending}>
@@ -125,21 +117,14 @@ export default function VendorActiveModal({ open, onClose, vendorId, vendorName,
         </DialogHeader>
 
         <form onSubmit={reactivateForm.handleSubmit(onReactivate)} className="space-y-4 pt-2" noValidate>
-          <div className="space-y-1.5">
-            <Label htmlFor="vam-note">
-              Note to vendor <span className="text-muted-foreground font-normal">(optional)</span>
-            </Label>
-            <Textarea
-              id="vam-note"
-              {...reactivateForm.register('reason')}
-              placeholder="e.g. Account reinstated after review. Welcome back!"
-              rows={3}
-            />
-            {reactivateForm.formState.errors.reason && (
-              <p className="text-destructive text-xs">{reactivateForm.formState.errors.reason.message}</p>
-            )}
-            <p className="text-xs text-muted-foreground">This note will be included in the reactivation email.</p>
-          </div>
+          <FloatingTextarea
+            id="vam-note"
+            label="Note to vendor (optional)"
+            rows={3}
+            error={reactivateForm.formState.errors.reason?.message}
+            note="Included in the reactivation email, e.g. account reinstated after review."
+            {...reactivateForm.register('reason')}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={setActive.isPending}>

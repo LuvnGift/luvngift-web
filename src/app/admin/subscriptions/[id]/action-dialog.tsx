@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -81,19 +80,18 @@ export function ActionDialog({
           <DialogTitle>{copy.label}</DialogTitle>
           <DialogDescription>{copy.effect(sub)}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="action-reason">Reason (emailed to the subscriber)</Label>
-          <Textarea
-            id="action-reason"
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. You asked us by WhatsApp to pause while you travel."
-          />
-          {reason.trim().length > 0 && reason.trim().length < MIN_REASON && (
-            <p className="text-xs text-muted-foreground">A few more words, please.</p>
-          )}
-        </div>
+        <FloatingTextarea
+          id="action-reason"
+          label="Reason (emailed to the subscriber)"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          note={
+            reason.trim().length > 0 && reason.trim().length < MIN_REASON
+              ? 'A few more words, please.'
+              : 'For example: you asked us by WhatsApp to pause while you travel.'
+          }
+        />
         <div className="flex gap-2 pt-1">
           <Button onClick={save} disabled={!canSave} variant={action === 'CANCEL' ? 'destructive' : 'default'}>
             {act.isPending ? <><Spinner size="sm" className="mr-2" />Saving…</> : 'Confirm and email subscriber'}

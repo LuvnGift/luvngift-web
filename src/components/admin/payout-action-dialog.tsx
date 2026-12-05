@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { payoutCancelSchema, payoutPaidSchema } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { nairaLabel, useCancelPayout, useMarkPayoutPaid, type PayableAccount } from '@/hooks/use-partners';
 
@@ -49,19 +49,26 @@ export function PayoutActionDialog({
   );
 }
 
-export function TotpField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function TotpField({
+  value,
+  onChange,
+  id = 'totp-code',
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  id?: string;
+}) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium">2FA code</span>
-      <Input
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="6-digit code from your authenticator app"
-        value={value}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
-      />
-    </label>
+    <FloatingInput
+      id={id}
+      label="2FA code"
+      hint="The 6-digit code from your authenticator app."
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      maxLength={6}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+    />
   );
 }
 
@@ -112,19 +119,19 @@ function PayForm({ target, onDone }: { target: PayoutActionTarget; onDone: () =>
       )}
 
       <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Bank transfer reference</span>
-          <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="As shown on the bank receipt" />
-        </label>
+        <FloatingInput
+          id="payout-reference"
+          label="Bank transfer reference"
+          note="As shown on the bank receipt."
+          value={reference}
+          onChange={(e) => setReference(e.target.value)}
+        />
         <label className="block space-y-1">
           <span className="text-sm font-medium">Transfer receipt</span>
           <Input type="file" accept={PROOF_TYPES} onChange={pickProof} />
           {proofError && <span className="text-xs text-destructive">{proofError}</span>}
         </label>
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Note (optional)</span>
-          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+        <FloatingTextarea id="payout-note" label="Note (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         <TotpField value={totpCode} onChange={setTotpCode} />
         {reference && totpCode.length === 6 && firstError && <p className="text-xs text-destructive">{firstError}</p>}
       </div>
@@ -152,10 +159,7 @@ function CancelForm({ target, onDone }: { target: PayoutActionTarget; onDone: ()
         <DialogDescription>Only a payout that has not been paid can be cancelled. The reason is kept in the partner&apos;s payment history.</DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Reason</span>
-          <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
+        <FloatingTextarea id="payout-cancel-reason" label="Reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         <TotpField value={totpCode} onChange={setTotpCode} />
       </div>
       <DialogFooter>

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
 import { takeGoogleOptIn } from '@/lib/google-signup-consent';
+import { postSignInPath, takeGoogleReturn } from '@/lib/auth-return';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -20,6 +21,9 @@ export default function AuthCallbackPage() {
 
       // Strip the code from the address bar / history immediately.
       window.history.replaceState(null, '', window.location.pathname);
+
+      // Read (and clear) before anything can fail, so a stale one never lingers.
+      const returnTo = takeGoogleReturn();
 
       if (!code) {
         router.replace('/login?error=oauth_failed');
@@ -38,7 +42,9 @@ export default function AuthCallbackPage() {
         setUser(user);
 
         // Fresh page load (OAuth redirect) so the Router Cache is already empty.
-        router.replace(user.role === 'ADMIN' ? '/admin' : '/');
+        // Back to where they were: the page that sent them to sign in, else a
+        // checkout saved in this browser, else home / the dashboard.
+        router.replace(postSignInPath(returnTo, user.role));
       } catch {
         router.replace('/login?error=oauth_failed');
       }

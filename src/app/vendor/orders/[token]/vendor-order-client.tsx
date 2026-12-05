@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { RecipientCode, Receipts, SourcedButton, YourPay, type PartnerState } from './partner-actions';
 
 /**
@@ -368,14 +368,17 @@ export function VendorOrderClient({ token }: { token: string }) {
 
           {photo && (
             <>
-              <Textarea
-                className="mt-4"
-                rows={3}
-                maxLength={500}
-                placeholder="Anything to add? For example: handed to Ada's sister at the gate."
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
+              <div className="mt-4">
+                <FloatingTextarea
+                  id="delivery-note"
+                  label="Anything to add? (optional)"
+                  rows={3}
+                  maxLength={500}
+                  note="For example: handed to Ada's sister at the gate."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </div>
               <Button
                 size="lg"
                 className="mt-4 h-14 w-full text-base"

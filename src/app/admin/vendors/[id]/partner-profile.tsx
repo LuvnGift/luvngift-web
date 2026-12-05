@@ -16,6 +16,7 @@ import { CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { NIGERIAN_STATES, PAYOUT_MODES } from '@luvngift/shared';
 import {
@@ -199,10 +200,13 @@ function PayTermsCard({ profile }: { profile: PartnerProfile }) {
           ))}
         </fieldset>
         {mode === 'SPLIT' && (
-          <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground">Percent paid when they are assigned an order</span>
-            <Input placeholder="e.g. 50" inputMode="numeric" value={split} onChange={(e) => setSplit(e.target.value)} />
-          </label>
+          <FloatingInput
+            id={`split-${profile.id}`}
+            label="Percent paid when they are assigned an order"
+            inputMode="numeric"
+            value={split}
+            onChange={(e) => setSplit(e.target.value)}
+          />
         )}
         <p className="text-xs text-muted-foreground">Applies to orders assigned from now on; orders already assigned keep their schedule.</p>
         <Button

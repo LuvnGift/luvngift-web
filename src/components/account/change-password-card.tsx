@@ -7,8 +7,7 @@ import { toast } from 'sonner';
 import { changePasswordSchema } from '@luvngift/shared';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingPassword } from '@/components/ui/floating-field';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const passwordSchema = changePasswordSchema.extend({
@@ -55,18 +54,14 @@ export function ChangePasswordCard() {
       <CardContent>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {FIELDS.map((field) => (
-            <div key={field.name} className="space-y-1.5">
-              <Label htmlFor={field.name}>{field.label}</Label>
-              <Input
-                id={field.name}
-                {...form.register(field.name)}
-                type="password"
-                autoComplete={field.autoComplete}
-              />
-              {errors[field.name] && (
-                <p className="text-destructive text-xs">{errors[field.name]?.message}</p>
-              )}
-            </div>
+            <FloatingPassword
+              key={field.name}
+              id={field.name}
+              label={field.label}
+              autoComplete={field.autoComplete}
+              error={errors[field.name]?.message}
+              {...form.register(field.name)}
+            />
           ))}
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Updating...' : 'Update password'}

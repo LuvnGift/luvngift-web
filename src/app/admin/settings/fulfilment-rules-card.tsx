@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useFulfilmentRules, useSetFulfilmentRules, type FulfilmentRules } from '@/hooks/use-partners';
@@ -109,11 +109,14 @@ export function FulfilmentRulesCard() {
   const feeProblem = blank ? null : bandFeeProblem(bandFeesNgn);
 
   const field = (key: string, label: string, hint: string) => (
-    <div className="space-y-2">
-      <Label htmlFor={`ff-${key}`}>{label}</Label>
-      <Input id={`ff-${key}`} inputMode="decimal" value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
+    <FloatingInput
+      id={`ff-${key}`}
+      label={label}
+      inputMode="decimal"
+      value={form[key] ?? ''}
+      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+      note={hint}
+    />
   );
 
   return (

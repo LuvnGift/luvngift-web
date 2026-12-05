@@ -11,6 +11,7 @@ import { Banknote, CheckCircle2, KeyRound, Loader2, Receipt, ShoppingBag } from 
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 
 export interface PartnerPayLine {
   /** FULFILMENT since 2026-11-11; older orders may carry the retired split roles. */
@@ -139,8 +140,19 @@ export function RecipientCode({ token, state, onDone }: { token: string; state: 
       </Button>
       {sentTo && <p className="mt-2 text-sm">Sent to the number ending {sentTo}.</p>}
       {sentTo && (
-        <div className="mt-3 flex gap-2">
-          <Input className="h-12 text-lg tracking-widest" inputMode="numeric" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+        <div className="mt-3 flex items-start gap-2">
+          <div className="flex-1">
+            <FloatingInput
+              id="delivery-code"
+              label="6-digit code"
+              className="text-base tracking-widest"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
           <Button className="h-12" disabled={busy || code.length !== 6} onClick={() => void verify()}>Confirm</Button>
         </div>
       )}
@@ -186,7 +198,13 @@ export function Receipts({ token, state, onDone }: { token: string; state: Partn
       ))}
       <div className="mt-3 space-y-2">
         <Input type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <Input inputMode="decimal" placeholder="Receipt total in naira" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <FloatingInput
+          id="receipt-amount"
+          label="Receipt total in naira"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
         <Button className="h-12 w-full" disabled={busy || !file || !(Number(amount) > 0)} onClick={() => void upload()}>
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Upload receipt'}
         </Button>

@@ -8,11 +8,8 @@ import { z } from 'zod';
 import { CheckCircle2, Building2, User, FileText, MapPin } from 'lucide-react';
 import { useApplyVendor } from '@/hooks/use-vendor-apply';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { NIGERIAN_STATES, applyPartnerSchema } from '@luvngift/shared';
 import { toast } from 'sonner';
@@ -136,85 +133,77 @@ export function VendorApplicationForm() {
           {/* Business */}
           <div className="space-y-4">
             <SectionHeading icon={Building2}>Your business</SectionHeading>
-            <div className="space-y-1.5">
-              <Label htmlFor="name">Business name</Label>
-              <Input id="name" {...register('name')} placeholder="e.g. Lagos Gift Hub" />
-              {errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}
-            </div>
+            <FloatingInput id="name" label="Business name" error={errors.name?.message} {...register('name')} />
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>State</Label>
-                <Controller
-                  control={control}
-                  name="state"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger aria-label="State" onBlur={field.onBlur}>
-                        <SelectValue placeholder="Select state" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-60">
-                        {NIGERIAN_STATES.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.state && <p className="text-destructive text-xs">{errors.state.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="cacNumber">CAC number <span className="font-normal text-muted-foreground">(if registered)</span></Label>
-                <Input id="cacNumber" {...register('cacNumber')} placeholder="e.g. RC123456 or BN1234567" />
-                {errors.cacNumber && <p className="text-destructive text-xs">{errors.cacNumber.message}</p>}
-              </div>
+              <FloatingSelect id="state" label="State" error={errors.state?.message} {...register('state')}>
+                <option value="">Select state</option>
+                {NIGERIAN_STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </FloatingSelect>
+              <FloatingInput
+                id="cacNumber"
+                label="CAC number (if registered)"
+                hint="For example RC123456 or BN1234567."
+                error={errors.cacNumber?.message}
+                {...register('cacNumber')}
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="address">Business address</Label>
-              <Input id="address" {...register('address')} placeholder="Street, area" />
-              {errors.address && <p className="text-destructive text-xs">{errors.address.message}</p>}
-            </div>
+            <FloatingInput
+              id="address"
+              label="Business address"
+              autoComplete="street-address"
+              error={errors.address?.message}
+              {...register('address')}
+            />
           </div>
 
           {/* Contact */}
           <div className="space-y-4 border-t pt-6">
             <SectionHeading icon={User}>Contact details</SectionHeading>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="firstName">First name</Label>
-                <Input id="firstName" {...register('firstName')} placeholder="First name" />
-                {errors.firstName && <p className="text-destructive text-xs">{errors.firstName.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="lastName">Last name</Label>
-                <Input id="lastName" {...register('lastName')} placeholder="Last name" />
-                {errors.lastName && <p className="text-destructive text-xs">{errors.lastName.message}</p>}
-              </div>
+              <FloatingInput
+                id="firstName"
+                label="First name"
+                autoComplete="given-name"
+                error={errors.firstName?.message}
+                {...register('firstName')}
+              />
+              <FloatingInput
+                id="lastName"
+                label="Last name"
+                autoComplete="family-name"
+                error={errors.lastName?.message}
+                {...register('lastName')}
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" {...register('email')} placeholder="you@business.com" />
-                {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
-              </div>
+              <FloatingInput
+                id="email"
+                label="Email"
+                type="email"
+                autoComplete="email"
+                error={errors.email?.message}
+                {...register('email')}
+              />
               <Controller
                 control={control}
                 name="phone"
                 render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      id="phone"
-                      inputMode="numeric"
-                      placeholder="080-1234-5678"
-                      value={formatPhone(field.value ?? '')}
-                      onBlur={field.onBlur}
-                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    />
-                    {errors.phone && <p className="text-destructive text-xs">{errors.phone.message}</p>}
-                  </div>
+                  <FloatingInput
+                    id="phone"
+                    label="Phone"
+                    hint="Your Nigerian number, e.g. 080-1234-5678."
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    value={formatPhone(field.value ?? '')}
+                    onBlur={field.onBlur}
+                    onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                    error={errors.phone?.message}
+                  />
                 )}
               />
             </div>
@@ -223,21 +212,28 @@ export function VendorApplicationForm() {
           {/* About */}
           <div className="space-y-4 border-t pt-6">
             <SectionHeading icon={FileText}>About your business</SectionHeading>
-            <div className="space-y-1.5">
-              <Label htmlFor="portfolioUrl">Where can we see your hampers?</Label>
-              <Input id="portfolioUrl" inputMode="url" {...register('portfolioUrl')} placeholder="https://instagram.com/yourbusiness" />
-              <p className="text-xs text-muted-foreground">Your Instagram, website or catalogue. Optional, but it helps us review faster.</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="notes">Tell us what you offer</Label>
-              <Textarea
-                id="notes"
-                {...register('notes')}
-                rows={4}
-                placeholder="The hampers and gifts you make, how many orders a week you can take, how you deliver."
+            <div className="space-y-1">
+              <FloatingInput
+                id="portfolioUrl"
+                label="Where can we see your hampers?"
+                inputMode="url"
+                error={errors.portfolioUrl?.message}
+                {...register('portfolioUrl')}
               />
-              {errors.notes && <p className="text-destructive text-xs">{errors.notes.message}</p>}
+              {!errors.portfolioUrl && (
+                <p className="text-xs text-muted-foreground">
+                  Your Instagram, website or catalogue. Optional, but it helps us review faster.
+                </p>
+              )}
             </div>
+            <FloatingTextarea
+              id="notes"
+              label="Tell us what you offer"
+              rows={4}
+              note="The hampers and gifts you make, how many orders a week you can take, how you deliver."
+              error={errors.notes?.message}
+              {...register('notes')}
+            />
           </div>
 
           {/* Coverage */}

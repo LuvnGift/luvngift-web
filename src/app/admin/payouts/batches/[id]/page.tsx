@@ -14,7 +14,7 @@ import { CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { shortId, transferFailedSchema, transferPaidSchema } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TotpField } from '@/components/admin/payout-action-dialog';
@@ -163,19 +163,13 @@ function PaidForm({ transfer, onDone }: { transfer: Transfer; onDone: () => void
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Bank transfer reference</span>
-          <Input value={reference} onChange={(e) => setReference(e.target.value)} />
-        </label>
+        <FloatingInput id="transfer-reference" label="Bank transfer reference" value={reference} onChange={(e) => setReference(e.target.value)} />
         <label className="block space-y-1">
           <span className="text-sm font-medium">Transfer receipt</span>
           <Input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onChange={(e) => setProof(e.target.files?.[0] ?? null)} />
           {tooBig && <span className="text-xs text-destructive">The receipt image must be 10MB or smaller.</span>}
         </label>
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Note (optional)</span>
-          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+        <FloatingTextarea id="transfer-note" label="Note (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         <TotpField value={totpCode} onChange={setTotpCode} />
       </div>
       <DialogFooter>
@@ -206,10 +200,7 @@ function FailedForm({ transfer, onDone }: { transfer: Transfer; onDone: () => vo
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">What happened</span>
-          <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
+        <FloatingTextarea id="transfer-failed-reason" label="What happened" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         <TotpField value={totpCode} onChange={setTotpCode} />
       </div>
       <DialogFooter>

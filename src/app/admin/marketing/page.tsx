@@ -22,10 +22,9 @@ import {
 } from '@/hooks/use-marketing';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { PolicyNoticeCard } from './policy-notice-card';
 
@@ -179,33 +178,26 @@ export default function AdminMarketingPage() {
               <p className="text-xs text-muted-foreground">They appear in the order you tick them.</p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="headline">Subject and headline (optional)</Label>
-              <Input
-                id="headline"
-                value={headline}
-                maxLength={MARKETING_HEADLINE_MAX}
-                disabled={sent}
-                onChange={(e) => setHeadline(e.target.value)}
-                placeholder="Gift ideas for your loved ones in Nigeria this week"
-              />
-            </div>
+            <FloatingInput
+              id="headline"
+              label="Subject and headline (optional)"
+              value={headline}
+              maxLength={MARKETING_HEADLINE_MAX}
+              disabled={sent}
+              onChange={(e) => setHeadline(e.target.value)}
+              note="Left blank, it reads: Gift ideas for your loved ones in Nigeria this week"
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="intro">Intro (optional)</Label>
-              <Textarea
-                id="intro"
-                rows={4}
-                value={intro}
-                maxLength={MARKETING_INTRO_MAX}
-                disabled={sent}
-                onChange={(e) => setIntro(e.target.value)}
-                placeholder="A line or two about why these bundles, this week."
-              />
-              <p className="text-xs text-muted-foreground">
-                {intro.length}/{MARKETING_INTRO_MAX}
-              </p>
-            </div>
+            <FloatingTextarea
+              id="intro"
+              label="Intro (optional)"
+              rows={4}
+              value={intro}
+              maxLength={MARKETING_INTRO_MAX}
+              disabled={sent}
+              onChange={(e) => setIntro(e.target.value)}
+              note={`A line or two about why these bundles, this week. ${intro.length}/${MARKETING_INTRO_MAX}`}
+            />
 
             {formError && <p className="text-sm text-destructive">{formError}</p>}
 

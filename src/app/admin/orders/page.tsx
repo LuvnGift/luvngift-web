@@ -9,11 +9,9 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
@@ -538,22 +536,21 @@ function UpdateStatusDialog({
           <DialogTitle>Update Order Status</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select value={newStatus} onValueChange={setNewStatus}>
-              <SelectTrigger aria-label="Order status"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {ORDER_STATUSES.map((s) => {
-                  const blocked = customOrderStatusBlock(order, s);
-                  return (
-                    <SelectItem key={s} value={s} disabled={!!blocked}>
-                      {s}{blocked ? ` — ${blocked}` : ''}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
+          <FloatingSelect
+            id="order-status"
+            label="Status"
+            value={newStatus}
+            onChange={(e) => setNewStatus(e.target.value)}
+          >
+            {ORDER_STATUSES.map((s) => {
+              const blocked = customOrderStatusBlock(order, s);
+              return (
+                <option key={s} value={s} disabled={!!blocked}>
+                  {s}{blocked ? ` — ${blocked}` : ''}
+                </option>
+              );
+            })}
+          </FloatingSelect>
           {order.quoteStatus && newStatus === 'CANCELLED' && order.status !== 'CANCELLED' && (
             <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               Cancelling withdraws any open quote and closes the conversation. The customer is
@@ -566,15 +563,14 @@ function UpdateStatusDialog({
               Reopening lets you message the customer and send a new quote again.
             </p>
           )}
-          <div className="space-y-1.5">
-            <Label>Admin Notes <span className="text-muted-foreground">(optional)</span></Label>
-            <Textarea
-              value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
-              placeholder="Internal notes about this status change..."
-              rows={3}
-            />
-          </div>
+          <FloatingTextarea
+            id="order-admin-notes"
+            label="Admin notes (optional)"
+            rows={3}
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+            note="Internal notes about this status change."
+          />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -633,7 +629,6 @@ function AssignVendorDialog({ order, onClose }: { order: any; onClose: () => voi
           </div>
 
           <div className="space-y-1.5">
-            <Label>Select vendor</Label>
             {isLoading ? (
               <div className="flex justify-center py-4"><Spinner /></div>
             ) : vendors.length === 0 ? (
@@ -641,24 +636,22 @@ function AssignVendorDialog({ order, onClose }: { order: any; onClose: () => voi
                 No approved, active vendors. Approve a vendor first.
               </p>
             ) : (
-              <Select value={vendorId} onValueChange={setVendorId}>
-                <SelectTrigger aria-label="Vendor">
-                  <SelectValue placeholder="Choose a vendor..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendors.map((v: any) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      <span className="font-medium">{v.name}</span>
-                      <span className="text-muted-foreground ml-2 text-xs">
-                        · {v.state}
-                        {coveringIds.has(v.id)
-                          ? ` · covers ${order.deliveryState}${scoreOf.get(v.id) != null ? ` · score ${scoreOf.get(v.id)}` : ' · not scored yet'}`
-                          : ` · does not list ${order.deliveryState}`}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FloatingSelect
+                id="order-vendor"
+                label="Vendor"
+                value={vendorId}
+                onChange={(e) => setVendorId(e.target.value)}
+              >
+                <option value="">Choose a vendor…</option>
+                {vendors.map((v: any) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} · {v.state}
+                    {coveringIds.has(v.id)
+                      ? ` · covers ${order.deliveryState}${scoreOf.get(v.id) != null ? ` · score ${scoreOf.get(v.id)}` : ' · not scored yet'}`
+                      : ` · does not list ${order.deliveryState}`}
+                  </option>
+                ))}
+              </FloatingSelect>
             )}
           </div>
 

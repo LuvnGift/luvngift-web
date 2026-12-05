@@ -12,9 +12,8 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -331,26 +330,23 @@ function OccasionFields({
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Name</Label>
-          <Input {...register('name')} placeholder="e.g. Birthday" />
-          {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-        </div>
-
-        <div className="space-y-2">
-          <Label>Image URL (optional)</Label>
-          <Input {...register('image')} placeholder="https://..." />
-          {errors.image && <p className="text-xs text-destructive">{errors.image.message}</p>}
-        </div>
+        <FloatingInput id="occasion-name" label="Name" error={errors.name?.message} {...register('name')} />
+        <FloatingInput
+          id="occasion-image"
+          label="Image URL (optional)"
+          inputMode="url"
+          error={errors.image?.message}
+          {...register('image')}
+        />
       </div>
 
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Textarea {...register('description')} placeholder="Short description..." rows={2} />
-        {errors.description && (
-          <p className="text-xs text-destructive">{errors.description.message}</p>
-        )}
-      </div>
+      <FloatingTextarea
+        id="occasion-description"
+        label="Description"
+        rows={2}
+        error={errors.description?.message}
+        {...register('description')}
+      />
 
       <div className="rounded-lg border p-3 space-y-4">
         <p className="text-sm font-semibold">SEO content (public page)</p>
@@ -358,27 +354,21 @@ function OccasionFields({
         {/* Large screens: the page copy on the left, the FAQs on the right. */}
         <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-        <div className="space-y-2">
-          <Label>Intro</Label>
-          <Textarea
-            {...register('seoIntro')}
-            placeholder="Rich intro shown above the bundles. Separate paragraphs with a blank line."
-            rows={5}
-          />
-          <p className="text-xs text-muted-foreground">
-            Tip: 1–2 paragraphs targeting a search phrase (e.g. “send birthday gifts to Nigeria”).
-          </p>
-        </div>
+        <FloatingTextarea
+          id="occasion-seo-intro"
+          label="Intro"
+          rows={5}
+          note="Shown above the bundles. 1–2 paragraphs, separated by a blank line, targeting a search phrase (e.g. “send birthday gifts to Nigeria”)."
+          {...register('seoIntro')}
+        />
 
-        <div className="space-y-2">
-          <Label>Highlights</Label>
-          <Textarea
-            {...register('highlights')}
-            placeholder={'One highlight per line, e.g.\nFresh cakes and cupcakes\nFlower bouquets and balloons'}
-            rows={4}
-          />
-          <p className="text-xs text-muted-foreground">One per line.</p>
-        </div>
+        <FloatingTextarea
+          id="occasion-highlights"
+          label="Highlights"
+          rows={4}
+          note="One per line, e.g. Fresh cakes and cupcakes."
+          {...register('highlights')}
+        />
         </div>
 
         <div className="space-y-2">
@@ -410,8 +400,8 @@ function OccasionFields({
                   <Trash2 className="h-3 w-3" />
                 </Button>
               </div>
-              <Input {...register(`faqs.${idx}.question`)} placeholder="Question" />
-              <Textarea {...register(`faqs.${idx}.answer`)} placeholder="Answer" rows={2} />
+              <FloatingInput id={`occasion-faq-${idx}-q`} label="Question" {...register(`faqs.${idx}.question`)} />
+              <FloatingTextarea id={`occasion-faq-${idx}-a`} label="Answer" rows={2} {...register(`faqs.${idx}.answer`)} />
             </div>
           ))}
         </div>

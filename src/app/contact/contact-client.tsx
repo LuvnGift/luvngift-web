@@ -4,9 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Building2, CheckCircle, Mail, MessageSquare, Phone } from 'lucide-react';
 import { BUSINESS, businessPhoneHref, contactSchema, type ContactInput } from '@luvngift/shared';
@@ -124,35 +122,39 @@ export function ContactClient() {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="firstName">First name</Label>
-                      <Input id="firstName" {...register('firstName')} placeholder="Jane" />
-                      {errors.firstName && <p className="text-destructive text-xs">{errors.firstName.message}</p>}
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="lastName">Last name</Label>
-                      <Input id="lastName" {...register('lastName')} placeholder="Doe" />
-                      {errors.lastName && <p className="text-destructive text-xs">{errors.lastName.message}</p>}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="email">Email address</Label>
-                    <Input id="email" type="email" {...register('email')} placeholder="jane@example.com" />
-                    {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="comment">Message</Label>
-                    <Textarea
-                      id="comment"
-                      {...register('comment')}
-                      placeholder="Tell us how we can help…"
-                      rows={5}
+                  <div className="grid grid-cols-2 gap-3">
+                    <FloatingInput
+                      id="firstName"
+                      label="First name"
+                      autoComplete="given-name"
+                      error={errors.firstName?.message}
+                      {...register('firstName')}
                     />
-                    {errors.comment && <p className="text-destructive text-xs">{errors.comment.message}</p>}
+                    <FloatingInput
+                      id="lastName"
+                      label="Last name"
+                      autoComplete="family-name"
+                      error={errors.lastName?.message}
+                      {...register('lastName')}
+                    />
                   </div>
+
+                  <FloatingInput
+                    id="email"
+                    label="Email address"
+                    type="email"
+                    autoComplete="email"
+                    error={errors.email?.message}
+                    {...register('email')}
+                  />
+
+                  <FloatingTextarea
+                    id="comment"
+                    label="Message"
+                    rows={5}
+                    error={errors.comment?.message}
+                    {...register('comment')}
+                  />
 
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? 'Sending…' : 'Send message'}

@@ -10,8 +10,7 @@ import {
 import { useOrderLive } from '@/hooks/use-order-live';
 import { ConversationThread } from '@/components/orders/conversation-thread';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { fieldErrors, quoteFormSchema, toMinorUnits } from '@/lib/admin-schemas';
@@ -212,35 +211,31 @@ function QuoteForm({
         <Tag className="h-4 w-4" />
         {quoteFormTitle(conversation, replacing)}
       </p>
-      <div className="space-y-1.5">
-        <Label>Price before tax ({order.currency})</Label>
-        <Input
-          inputMode="decimal"
-          value={values.priceMajor}
-          onChange={(e) => set({ priceMajor: e.target.value })}
-          placeholder="0.00"
-        />
-        {errors.priceMajor && <p className="text-xs text-destructive">{errors.priceMajor}</p>}
-      </div>
-      <div className="space-y-1.5">
-        <Label>What will be delivered</Label>
-        <Textarea
-          rows={4}
-          value={values.scope}
-          onChange={(e) => set({ scope: e.target.value })}
-          placeholder="Exactly what the customer is agreeing to. Once accepted, this is the vendor's brief."
-        />
-        {errors.scope && <p className="text-xs text-destructive">{errors.scope}</p>}
-      </div>
-      <div className="space-y-1.5">
-        <Label>Note to customer <span className="text-muted-foreground">(optional)</span></Label>
-        <Textarea
-          rows={2}
-          value={values.note}
-          onChange={(e) => set({ note: e.target.value })}
-          placeholder="Assumptions, timing, anything they should know."
-        />
-      </div>
+      <FloatingInput
+        id="quote-price"
+        label={`Price before tax (${order.currency})`}
+        inputMode="decimal"
+        value={values.priceMajor}
+        onChange={(e) => set({ priceMajor: e.target.value })}
+        error={errors.priceMajor}
+      />
+      <FloatingTextarea
+        id="quote-scope"
+        label="What will be delivered"
+        rows={4}
+        value={values.scope}
+        onChange={(e) => set({ scope: e.target.value })}
+        note="Exactly what the customer is agreeing to. Once accepted, this is the vendor's brief."
+        error={errors.scope}
+      />
+      <FloatingTextarea
+        id="quote-note"
+        label="Note to customer (optional)"
+        rows={2}
+        value={values.note}
+        onChange={(e) => set({ note: e.target.value })}
+        note="Assumptions, timing, anything they should know."
+      />
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"

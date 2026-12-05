@@ -20,6 +20,7 @@ import {
 } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FloatingInput, FloatingSelect } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -33,7 +34,6 @@ import {
 } from '@/hooks/use-partners';
 import { PayoutsNav } from '../payouts-nav';
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
 const signed = (kobo: number) => `${kobo < 0 ? '−' : kobo > 0 ? '+' : ''}${nairaLabel(Math.abs(kobo))}`;
 const toMinor = (v: string) => Math.round(Number(v.replace(/,/g, '')) * 100);
 
@@ -169,8 +169,14 @@ function ReconcileCard({
           Enter the total that left the naira account for partner payments in {month}, from the bank statement. Recorded here:{' '}
           <strong>{nairaLabel(recordedNgn)}</strong>.{isOpen && ' This month is still open: reconcile it once it has ended.'}
         </p>
-        <Input placeholder="Bank statement total, in naira" inputMode="decimal" value={bank} onChange={(e) => setBank(e.target.value)} />
-        <Input placeholder="Note (e.g. what explains a difference)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <FloatingInput id="recon-bank" label="Bank statement total, in naira" inputMode="decimal" value={bank} onChange={(e) => setBank(e.target.value)} />
+        <FloatingInput
+          id="recon-note"
+          label="Note (optional)"
+          hint="For example, what explains a difference."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         {diff !== null && (
           <p className={`text-xs ${diff === 0 ? 'text-green-700' : 'text-amber-700'}`}>
             {diff === 0
@@ -225,17 +231,22 @@ function FundingCard() {
           you actually received, and order margins are estimated with the latest CAD rate.
         </p>
         <div className="grid gap-2 sm:grid-cols-3">
-          <Input type="date" value={form.fundedOn} onChange={set('fundedOn')} aria-label="Date the naira arrived" />
+          <FloatingInput id="funding-date" label="Date the naira arrived" type="date" value={form.fundedOn} onChange={set('fundedOn')} />
           <div className="flex gap-1">
-            <select className={SELECT} value={form.currency} onChange={set('currency')} aria-label="Currency sent">
-              {FUNDING_SOURCE_CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
-            <Input placeholder="Amount sent" inputMode="decimal" value={form.sent} onChange={set('sent')} />
+            <div className="w-24 shrink-0">
+              <FloatingSelect id="funding-currency" label="Sent in" value={form.currency} onChange={set('currency')}>
+                {FUNDING_SOURCE_CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+              </FloatingSelect>
+            </div>
+            <div className="flex-1">
+              <FloatingInput id="funding-sent" label="Amount sent" inputMode="decimal" value={form.sent} onChange={set('sent')} />
+            </div>
           </div>
-          <Input placeholder="Naira received" inputMode="decimal" value={form.received} onChange={set('received')} />
-          <Input placeholder="Bank or FX provider" value={form.provider} onChange={set('provider')} />
-          <Input placeholder="Reference (optional)" value={form.reference} onChange={set('reference')} />
+          <FloatingInput id="funding-received" label="Naira received" inputMode="decimal" value={form.received} onChange={set('received')} />
+          <FloatingInput id="funding-provider" label="Bank or FX provider" value={form.provider} onChange={set('provider')} />
+          <FloatingInput id="funding-reference" label="Reference (optional)" value={form.reference} onChange={set('reference')} />
           <Button
+            className="h-12"
             disabled={!parsed.success || add.isPending}
             onClick={() => parsed.success && add.mutate(parsed.data, { onSuccess: () => setForm({ ...form, sent: '', received: '', reference: '' }) })}
           >

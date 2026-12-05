@@ -10,8 +10,7 @@
  */
 
 import { useEffect } from 'react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-field';
 import type { PricedCurrency, StackQuote, StackSplit } from '@/hooks/use-admin';
 import { useFulfilmentRules } from '@/hooks/use-partners';
 import type { BundlePricingFormValues } from '@/lib/admin-schemas';
@@ -30,7 +29,6 @@ function Field({
   hint,
   value,
   error,
-  placeholder,
   onChange,
   readOnly = false,
 }: {
@@ -39,16 +37,21 @@ function Field({
   hint: string;
   value: string;
   error?: string;
-  placeholder: string;
   onChange: (v: string) => void;
   readOnly?: boolean;
 }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} inputMode="decimal" placeholder={placeholder} value={value} aria-invalid={!!error} readOnly={readOnly} className={readOnly ? 'bg-muted' : undefined} onChange={(e) => onChange(e.target.value)} />
-      {error ? <p className="text-xs text-destructive">{error}</p> : <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
+    <FloatingInput
+      id={id}
+      label={label}
+      inputMode="decimal"
+      value={value}
+      readOnly={readOnly}
+      className={readOnly ? 'bg-muted' : undefined}
+      onChange={(e) => onChange(e.target.value)}
+      error={error}
+      note={hint}
+    />
   );
 }
 
@@ -89,16 +92,16 @@ export function CostStackInputs<T extends StackValues>({
   const platformDefault = defaults ? String(defaults.defaultPlatformPercent) : null;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field id={`${idPrefix}-goods`} label={goodsLabel} hint={goodsHint} placeholder="85000" value={value.sourcingMajor} error={errors.sourcingMajor} onChange={set('sourcingMajor')} readOnly={goodsReadOnly} />
+      <Field id={`${idPrefix}-goods`} label={goodsLabel} hint={goodsHint} value={value.sourcingMajor} error={errors.sourcingMajor} onChange={set('sourcingMajor')} readOnly={goodsReadOnly} />
       <div className="space-y-1">
-        <Field id={`${idPrefix}-platform`} label="Platform share (%)" hint="What Luvngift keeps of the price, after card fees." placeholder="25" value={value.platformPercent} error={errors.platformPercent} onChange={set('platformPercent')} />
+        <Field id={`${idPrefix}-platform`} label="Platform share (%)" hint="What Luvngift keeps of the price, after card fees." value={value.platformPercent} error={errors.platformPercent} onChange={set('platformPercent')} />
         <DefaultHint current={value.platformPercent} fallback={platformDefault} label={`${platformDefault}%`} onUse={set('platformPercent')} />
       </div>
       <div className="space-y-1">
-        <Field id={`${idPrefix}-packaging`} label="Packaging (₦)" hint="The Luvngift box and wrapping we send the partner. Our cost; 0 if none." placeholder="2000" value={value.packagingMajor} error={errors.packagingMajor} onChange={set('packagingMajor')} />
+        <Field id={`${idPrefix}-packaging`} label="Packaging (₦)" hint="The Luvngift box and wrapping we send the partner. Our cost; 0 if none." value={value.packagingMajor} error={errors.packagingMajor} onChange={set('packagingMajor')} />
         <DefaultHint current={value.packagingMajor} fallback={packagingDefault} label={packagingDefault ? naira(Number(packagingDefault) * 100) : ''} onUse={set('packagingMajor')} />
       </div>
-      <Field id={`${idPrefix}-fee`} label="Fulfilment fee (₦, High band)" hint="Set in Settings → Fulfilment. Every price uses the High band so it covers any state." placeholder="" value={highFee} onChange={() => undefined} readOnly />
+      <Field id={`${idPrefix}-fee`} label="Fulfilment fee (₦, High band)" hint="Set in Settings → Fulfilment. Every price uses the High band so it covers any state." value={highFee} onChange={() => undefined} readOnly />
     </div>
   );
 }

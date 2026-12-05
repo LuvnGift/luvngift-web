@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useSetStandingVendor, useVendors, type AdminSubscriptionDetail } from '@/hooks/use-admin';
@@ -44,27 +43,28 @@ export function StandingVendorDialog({ sub, onClose }: { sub: AdminSubscriptionD
         {isLoading ? (
           <div className="flex justify-center py-4"><Spinner /></div>
         ) : (
-          <div className="space-y-1.5">
-            <Label htmlFor="standing-vendor">Vendor</Label>
-            <select
-              id="standing-vendor"
-              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={vendorId}
-              onChange={(e) => setVendorId(e.target.value)}
-            >
+          <FloatingSelect
+            id="standing-vendor"
+            label="Vendor"
+            value={vendorId}
+            onChange={(e) => setVendorId(e.target.value)}
+          >
               <option value={NONE}>None: assign each delivery by hand</option>
               {vendors.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name} · {v.state}{v.state === sub.address.state ? ' (same state)' : ''}
                 </option>
               ))}
-            </select>
-          </div>
+          </FloatingSelect>
         )}
-        <div className="space-y-1.5">
-          <Label htmlFor="vendor-reason">Reason (audit log)</Label>
-          <Textarea id="vendor-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Ada Foods has stopped covering Ikeja." />
-        </div>
+        <FloatingTextarea
+          id="vendor-reason"
+          label="Reason (audit log)"
+          rows={2}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          note="For example: Ada Foods has stopped covering Ikeja."
+        />
         <div className="flex gap-2 pt-1">
           <Button onClick={submit} disabled={!canSave}>
             {save.isPending ? <><Spinner size="sm" className="mr-2" />Saving…</> : 'Save'}

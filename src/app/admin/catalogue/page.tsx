@@ -3,12 +3,10 @@
 import { useMemo, useState } from 'react';
 import { Plus, Pencil, Ban, MapPin, Tags } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { NIGERIAN_STATES, getCurrencySymbol } from '@luvngift/shared';
 import {
   useAdminCatalogueItems,
@@ -19,7 +17,6 @@ import {
   type CatalogueItemInput,
 } from '@/hooks/use-admin';
 import { CategoryManager } from './category-manager';
-import { FieldError } from '@/components/ui/field-error';
 import { catalogueItemFormSchema, fieldErrors } from '@/lib/admin-schemas';
 
 /**
@@ -286,30 +283,27 @@ export default function AdminCataloguePage() {
 
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="name">Name</Label>
-                <Input
-                  id="name"
-                  aria-invalid={!!errors.name}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Bag of rice (5kg)"
-                />
-                <FieldError message={errors.name} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="category">Category</Label>
-                <Select value={form.categoryId} onValueChange={(v) => setForm({ ...form, categoryId: v })}>
-                  <SelectTrigger id="category" aria-invalid={!!errors.categoryId}>
-                    <SelectValue placeholder={categories.length ? 'Choose a category' : 'Add a category first'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError message={errors.categoryId} />
+              <FloatingInput
+                id="name"
+                label="Name"
+                hint="For example: Bag of rice (5kg)."
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                error={errors.name}
+              />
+              <div className="space-y-1">
+                <FloatingSelect
+                  id="category"
+                  label="Category"
+                  value={form.categoryId}
+                  onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                  error={errors.categoryId}
+                >
+                  <option value="">{categories.length ? 'Choose a category' : 'Add a category first'}</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </FloatingSelect>
                 <button
                   type="button"
                   onClick={() => setManaging(true)}
@@ -320,32 +314,27 @@ export default function AdminCataloguePage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="description">Description <span className="text-muted-foreground">(optional)</span></Label>
-              <Textarea
-                id="description"
-                rows={2}
-                aria-invalid={!!errors.description}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-              />
-              <FieldError message={errors.description} />
-            </div>
+            <FloatingTextarea
+              id="description"
+              label="Description (optional)"
+              rows={2}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              error={errors.description}
+            />
 
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="price">Sourcing cost (₦)</Label>
-                <Input
+              <div className="space-y-1">
+                <FloatingInput
                   id="price"
+                  label="Sourcing cost (₦)"
                   type="number"
                   min={0}
                   step="1"
-                  aria-invalid={!!errors.priceMajor}
                   value={priceMajor}
                   onChange={(e) => setPriceMajor(e.target.value)}
-                  placeholder="8500"
+                  error={errors.priceMajor}
                 />
-                <FieldError message={errors.priceMajor} />
                 {editing && isLegacy(editing) ? (
                   <p className="text-xs text-red-700">
                     This was costed as {getCurrencySymbol(editing.currency!)}
@@ -359,22 +348,19 @@ export default function AdminCataloguePage() {
                   </p>
                 )}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="stock">Stock</Label>
-                <Input
-                  id="stock"
-                  type="number"
-                  min={0}
-                  aria-invalid={!!errors.stock}
-                  value={form.stock}
-                  // A cleared number input reads '' — Number('') is 0, but NaN
-                  // would render as an empty controlled input and get sent on.
-                  onChange={(e) =>
-                    setForm({ ...form, stock: e.target.value === '' ? 0 : Number(e.target.value) })
-                  }
-                />
-                <FieldError message={errors.stock} />
-              </div>
+              <FloatingInput
+                id="stock"
+                label="Stock"
+                type="number"
+                min={0}
+                value={form.stock}
+                // A cleared number input reads '' — Number('') is 0, but NaN
+                // would render as an empty controlled input and get sent on.
+                onChange={(e) =>
+                  setForm({ ...form, stock: e.target.value === '' ? 0 : Number(e.target.value) })
+                }
+                error={errors.stock}
+              />
             </div>
 
             <div>
