@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, Check } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { PurchasePanel } from './purchase-panel';
+import { BundleItemsList } from './bundle-items-list';
 import { FaqSection } from '@/components/seo/faq-section';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
 import { formatDeliveryRange } from '@luvngift/shared';
@@ -194,20 +195,7 @@ export default async function BundleDetailPage({ params }: Props) {
             </span>
           </div>
 
-          <div>
-            <h2 className="text-sm font-semibold mb-2">What's included</h2>
-            <ul className="space-y-1">
-              {bundle.items?.map((item) => (
-                <li key={item.id} className="flex items-center gap-2 text-sm">
-                  <Check className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                  <span>{item.quantity > 1 ? `${item.quantity}× ` : ''}{item.name}</span>
-                  {item.description && (
-                    <span className="text-muted-foreground">— {item.description}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {bundle.items?.length > 0 && <BundleItemsList items={bundle.items} />}
 
           {/* Price + checkout is interactive (currency conversion, Stripe) — client island */}
           <PurchasePanel bundle={bundle} />
