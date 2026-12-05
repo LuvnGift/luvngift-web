@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,6 +16,7 @@ import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field'
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
+import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { AdminPagination } from '@/components/admin/admin-pagination';
 import type { Occasion } from '@luvngift/shared';
 
 // Local extension: the installed @luvngift/shared types may not yet include the
@@ -80,7 +82,17 @@ function toPayload(values: OccasionFormValues) {
 
 export default function AdminOccasionsPage() {
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useAdminOccasions(page);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  // Search as the admin types, once they pause; a new search starts at page 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+  const { data, isLoading, isFetching } = useAdminOccasions(page, 20, search);
   const createOccasion = useCreateOccasion();
   const updateOccasion = useUpdateOccasion();
   const deleteOccasion = useDeleteOccasion();
@@ -164,6 +176,20 @@ export default function AdminOccasionsPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search by occasion name..."
+            aria-label="Search occasions"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
+        {isFetching && <Spinner size="sm" />}
+      </div>
+
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -182,7 +208,7 @@ export default function AdminOccasionsPage() {
                 {occasions.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                      No occasions found.
+                      {search ? `No occasions match "${search}".` : 'No occasions found.'}
                     </td>
                   </tr>
                 ) : (
@@ -248,29 +274,13 @@ export default function AdminOccasionsPage() {
       </Card>
 
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {meta.page} of {meta.totalPages} ({meta.total} occasions)
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= meta.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <AdminPagination
+          page={meta.page}
+          totalPages={meta.totalPages}
+          total={meta.total}
+          noun="occasions"
+          onPageChange={setPage}
+        />
       )}
 
       {/* Create dialog */}

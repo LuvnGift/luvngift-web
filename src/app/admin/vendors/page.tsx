@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useVendors, useSetVendorStatus } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { ChevronLeft, ChevronRight, Plus, Search, ExternalLink } from 'lucide-react';
+import { Plus, Search, ExternalLink } from 'lucide-react';
+import { AdminPagination } from '@/components/admin/admin-pagination';
 import VendorFormModal from './vendor-form-modal';
 import VendorActiveModal from './vendor-active-modal';
 import type { Vendor } from '@luvngift/shared';
@@ -34,7 +35,16 @@ export default function AdminVendorsPage() {
     deactivating: false,
   });
 
-  const { data, isLoading } = useVendors(
+  // Search as the admin types, once they pause; a new search starts at page 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const { data, isLoading, isFetching } = useVendors(
     page,
     20,
     search,
@@ -49,12 +59,6 @@ export default function AdminVendorsPage() {
 
   const switchView = (next: 'all' | 'pending') => {
     setView(next);
-    setPage(1);
-  };
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSearch(searchInput);
     setPage(1);
   };
 
@@ -117,18 +121,19 @@ export default function AdminVendorsPage() {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <form onSubmit={handleSearch} className="flex gap-2 flex-1">
+        <div className="flex flex-1 items-center gap-3">
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-9"
               placeholder="Search by name, email or state..."
+              aria-label="Search vendors"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
           </div>
-          <Button type="submit" variant="secondary">Search</Button>
-        </form>
+          {isFetching && !isLoading && <Spinner size="sm" />}
+        </div>
         {view === 'all' && (
           <Button
             variant="outline"
@@ -249,19 +254,13 @@ export default function AdminVendorsPage() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {page} of {totalPages} ({total} vendors)
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          noun="vendors"
+          onPageChange={setPage}
+        />
       )}
 
       <VendorFormModal open={modalOpen} onClose={handleCloseModal} vendor={editVendor} />
