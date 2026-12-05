@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { BundleItem } from '@luvngift/shared';
 import { cn } from '@/lib/utils';
+import { BUNDLE_ITEMS_ANCHOR } from '@/lib/bundle-links';
 
 /** How many items show before "Show all". */
 const VISIBLE = 6;
@@ -20,11 +21,22 @@ const MIN_HIDDEN = 3;
  */
 export function BundleItemsList({ items }: { items: BundleItem[] }) {
   const [expanded, setExpanded] = useState(false);
+
+  // Arriving from a card's "+N more" (#whats-included) means "show me
+  // everything". Read after mount: the server never sees the hash.
+  useEffect(() => {
+    const openIfLinked = () => {
+      if (window.location.hash === `#${BUNDLE_ITEMS_ANCHOR}`) setExpanded(true);
+    };
+    openIfLinked();
+    window.addEventListener('hashchange', openIfLinked);
+    return () => window.removeEventListener('hashchange', openIfLinked);
+  }, []);
   const collapsible = items.length - VISIBLE >= MIN_HIDDEN;
   const hiddenCount = collapsible ? items.length - VISIBLE : 0;
 
   return (
-    <div>
+    <div id={BUNDLE_ITEMS_ANCHOR} className="scroll-mt-24">
       <h2 className="text-sm font-semibold mb-3">
         What&apos;s included
         <span className="ml-1.5 font-normal text-muted-foreground">

@@ -192,7 +192,7 @@ function CheckoutPanel({ bundle }: Props) {
   const displayPrice = ready ? formatCurrency(convert(bundle.price), currency as any) : null;
 
   return (
-    <div className="border-t pt-5">
+    <div className="rounded-lg border p-5">
       <div className="flex items-baseline justify-between mb-4">
         {displayPrice
           ? <span className="text-3xl font-bold">{displayPrice}</span>

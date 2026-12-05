@@ -157,6 +157,22 @@ export default async function BundleDetailPage({ params }: Props) {
         <ArrowLeft className="h-3.5 w-3.5" /> Back
       </Link>
 
+      {/* Header — full width, so the picture and the buying column below start
+          level. Server-rendered so Google indexes the full product copy. */}
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-bold md:text-3xl">{bundle.name}</h1>
+        {/* From the bundle payload: no extra fetch on this prerendered page. */}
+        <RatingSummary rating={bundle.rating} href="#reviews" />
+        <p className="max-w-3xl text-muted-foreground">{bundle.description}</p>
+        <div className="flex items-center gap-2 pt-1 text-sm text-muted-foreground">
+          <Clock className="h-4 w-4" />
+          <span>
+            Estimated delivery:{' '}
+            {formatDeliveryRange(bundle.estimatedDeliveryDays, bundle.deliveryWindowDays)}
+          </span>
+        </div>
+      </div>
+
       <div className="grid md:grid-cols-2 gap-10">
         {/* Images — server-rendered for indexable alt text and LCP */}
         <div className="space-y-3">
@@ -178,27 +194,11 @@ export default async function BundleDetailPage({ params }: Props) {
           )}
         </div>
 
-        {/* Details — server-rendered so Google indexes the full product copy */}
-        <div className="space-y-5">
-          <div>
-            <h1 className="text-2xl font-bold mb-2">{bundle.name}</h1>
-            {/* From the bundle payload: no extra fetch on this prerendered page. */}
-            <RatingSummary rating={bundle.rating} href="#reviews" className="mb-2" />
-            <p className="text-muted-foreground">{bundle.description}</p>
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="h-4 w-4" />
-            <span>
-              Estimated delivery:{' '}
-              {formatDeliveryRange(bundle.estimatedDeliveryDays, bundle.deliveryWindowDays)}
-            </span>
-          </div>
-
-          {bundle.items?.length > 0 && <BundleItemsList items={bundle.items} />}
-
-          {/* Price + checkout is interactive (currency conversion, Stripe) — client island */}
+        {/* Price and checkout first, so they are never pushed down by a long
+            item list. The panel is a client island (currency, Stripe). */}
+        <div className="space-y-6">
           <PurchasePanel bundle={bundle} />
+          {bundle.items?.length > 0 && <BundleItemsList items={bundle.items} />}
         </div>
       </div>
 
