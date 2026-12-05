@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
 import { DIETARY_FLAGS } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useUpdateDietary, type Subscription } from '@/hooks/use-subscriptions';
 
@@ -73,16 +72,14 @@ export function DietaryEditor({ sub, readOnly }: { sub: Subscription; readOnly: 
           </label>
         ))}
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`dietary-notes-${sub.id}`} className="text-xs">Anything else we should know?</Label>
-        <Input
-          id={`dietary-notes-${sub.id}`}
-          maxLength={500}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="e.g. severe reaction to shellfish — please avoid entirely"
-        />
-      </div>
+      <FloatingInput
+        id={`dietary-notes-${sub.id}`}
+        label="Anything else we should know?"
+        hint="For example: severe reaction to shellfish, please avoid entirely."
+        maxLength={500}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
       <p className="text-xs text-muted-foreground">
         We use these, and share them with the delivery partner who prepares the box, only to keep
         deliveries safe and suitable. Clear every box to remove them. See our{' '}

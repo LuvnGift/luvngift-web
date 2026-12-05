@@ -10,7 +10,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { payoutCancelSchema } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TotpField } from '@/components/admin/payout-action-dialog';
@@ -109,10 +109,7 @@ function CancelForm({ adjustment, onDone }: { adjustment: PartnerAdjustmentView;
         <DialogDescription>{adjustment.reason}</DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Why</span>
-          <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
+        <FloatingTextarea id="adjustment-cancel-reason" label="Why" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         <TotpField value={totpCode} onChange={setTotpCode} />
       </div>
       <DialogFooter>

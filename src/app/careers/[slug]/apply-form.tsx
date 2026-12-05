@@ -9,7 +9,7 @@ import { useApplyToJob } from '@/hooks/use-careers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { jobApplicationSchema, RESUME_MAX_BYTES, RESUME_MIME_TYPES } from '@luvngift/shared';
@@ -76,29 +76,39 @@ export function ApplyForm({ jobId }: { jobId: string }) {
       <CardContent className="py-6">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="firstName">First name</Label>
-              <Input id="firstName" {...register('firstName')} placeholder="First name" />
-              {errors.firstName && <p className="text-xs text-destructive">{errors.firstName.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="lastName">Last name</Label>
-              <Input id="lastName" {...register('lastName')} placeholder="Last name" />
-              {errors.lastName && <p className="text-xs text-destructive">{errors.lastName.message}</p>}
-            </div>
+            <FloatingInput
+              id="firstName"
+              label="First name"
+              autoComplete="given-name"
+              error={errors.firstName?.message}
+              {...register('firstName')}
+            />
+            <FloatingInput
+              id="lastName"
+              label="Last name"
+              autoComplete="family-name"
+              error={errors.lastName?.message}
+              {...register('lastName')}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register('email')} placeholder="you@example.com" />
-              {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="phone">Phone (optional)</Label>
-              <Input id="phone" {...register('phone')} placeholder="+1 555 000 0000" />
-              {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
-            </div>
+            <FloatingInput
+              id="email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              error={errors.email?.message}
+              {...register('email')}
+            />
+            <FloatingInput
+              id="phone"
+              label="Phone (optional)"
+              type="tel"
+              autoComplete="tel"
+              error={errors.phone?.message}
+              {...register('phone')}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -107,11 +117,14 @@ export function ApplyForm({ jobId }: { jobId: string }) {
             {errors.resume && <p className="text-xs text-destructive">{errors.resume.message as string}</p>}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="coverLetter">Cover letter (optional)</Label>
-            <Textarea id="coverLetter" rows={5} {...register('coverLetter')} placeholder="Tell us why you'd be a great fit." />
-            {errors.coverLetter && <p className="text-xs text-destructive">{errors.coverLetter.message}</p>}
-          </div>
+          <FloatingTextarea
+            id="coverLetter"
+            label="Cover letter (optional)"
+            rows={5}
+            note="Tell us why you'd be a great fit."
+            error={errors.coverLetter?.message}
+            {...register('coverLetter')}
+          />
 
           {/* Honeypot */}
           <div aria-hidden="true" className="hidden">

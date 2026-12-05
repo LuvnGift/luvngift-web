@@ -11,8 +11,7 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { FulfilmentRulesCard } from './fulfilment-rules-card';
@@ -109,22 +108,18 @@ function ExchangeRatesCard() {
     current: string;
     step: string;
     min: string;
-    placeholder: string;
   }[] = [
     {
       code: 'CAD', label: 'CAD', value: cad, set: setCad, step: '0.0001', min: '0',
       current: data ? `CA$${data.CAD.toFixed(4)}` : '—',
-      placeholder: data ? `Live: ${data.CAD.toFixed(4)}` : '',
     },
     {
       code: 'GBP', label: 'GBP', value: gbp, set: setGbp, step: '0.0001', min: '0',
       current: data ? `£${data.GBP.toFixed(4)}` : '—',
-      placeholder: data ? `Live: ${data.GBP.toFixed(4)}` : '',
     },
     {
       code: 'NGN', label: 'NGN', value: ngn, set: setNgn, step: '0.01', min: '100',
       current: data?.NGN ? `₦${data.NGN.toLocaleString('en-NG')}` : 'Unavailable',
-      placeholder: data?.NGN ? `Live: ${data.NGN}` : 'e.g. 1500',
     },
   ];
 
@@ -158,13 +153,12 @@ function ExchangeRatesCard() {
                       </Badge>
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor={`rate-${r.code}`} className="text-xs">{r.label} override</Label>
-                      <Input
+                      <FloatingInput
                         id={`rate-${r.code}`}
+                        label={`${r.label} override`}
                         type="number"
                         step={r.step}
                         min={r.min}
-                        placeholder={r.placeholder}
                         value={r.value}
                         onChange={(e) => r.set(e.target.value)}
                       />
@@ -244,11 +238,14 @@ function SubscriptionRulesCard() {
   const valid = Object.values(form).every((v) => v !== '') && subscriptionRulesSchema.safeParse(rulesPayload).success;
 
   const field = (key: string, label: string, hint: string) => (
-    <div className="space-y-2">
-      <Label htmlFor={key}>{label}</Label>
-      <Input id={key} inputMode="decimal" value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
+    <FloatingInput
+      id={key}
+      label={label}
+      inputMode="decimal"
+      value={form[key] ?? ''}
+      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+      note={hint}
+    />
   );
 
   return (
@@ -379,33 +376,25 @@ function DeliveryWindowCard() {
         ) : (
           <>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="dw-lead">Lead time (days)</Label>
-                <Input
-                  id="dw-lead"
-                  type="number"
-                  min="0"
-                  value={lead}
-                  onChange={(e) => setLead(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Days between payment and the earliest promised delivery.
-                </p>
-              </div>
+              <FloatingInput
+                id="dw-lead"
+                label="Lead time (days)"
+                type="number"
+                min="0"
+                value={lead}
+                onChange={(e) => setLead(e.target.value)}
+                note="Days between payment and the earliest promised delivery."
+              />
 
-              <div className="space-y-2">
-                <Label htmlFor="dw-length">Window length (days)</Label>
-                <Input
-                  id="dw-length"
-                  type="number"
-                  min="1"
-                  value={windowLength}
-                  onChange={(e) => setWindowLength(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  How wide the promised range is. Minimum 1.
-                </p>
-              </div>
+              <FloatingInput
+                id="dw-length"
+                label="Window length (days)"
+                type="number"
+                min="1"
+                value={windowLength}
+                onChange={(e) => setWindowLength(e.target.value)}
+                note="How wide the promised range is. Minimum 1."
+              />
             </div>
 
             {preview && (

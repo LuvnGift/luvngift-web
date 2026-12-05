@@ -9,7 +9,7 @@ import {
 } from '@luvngift/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/store/auth.store';
 import { useCreateReview, useDeleteReview } from '@/hooks/use-reviews';
@@ -74,21 +74,16 @@ function ReviewForm({ orderId }: { orderId: string }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <StarInput value={rating} onChange={setRating} disabled={create.isPending} />
-      <div className="space-y-1.5">
-        <Label htmlFor="review-comment">Tell other families about it (optional)</Label>
-        <Textarea
-          id="review-comment"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          maxLength={REVIEW_COMMENT_MAX}
-          rows={4}
-          disabled={create.isPending}
-          placeholder="Did it arrive as expected? How did they like it?"
-        />
-        <p className="text-xs text-muted-foreground text-right">
-          {comment.length}/{REVIEW_COMMENT_MAX}
-        </p>
-      </div>
+      <FloatingTextarea
+        id="review-comment"
+        label="Tell other families about it (optional)"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        maxLength={REVIEW_COMMENT_MAX}
+        rows={4}
+        disabled={create.isPending}
+        note={`Did it arrive as expected? How did they like it? ${comment.length}/${REVIEW_COMMENT_MAX}`}
+      />
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       <p className="text-xs text-muted-foreground">
         Your review will appear as <span className="font-medium text-foreground">{shownAs}</span>.

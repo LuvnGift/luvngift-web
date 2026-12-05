@@ -7,10 +7,7 @@ import { z } from 'zod';
 import { Building2, User, FileText, ShieldAlert } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useCreateVendor, useUpdateVendor, VendorInput } from '@/hooks/use-admin';
 import type { Vendor } from '@luvngift/shared';
@@ -148,42 +145,23 @@ export default function VendorFormModal({ open, onClose, vendor }: Props) {
           <div className="space-y-4">
             <SectionHeading icon={Building2}>Business details</SectionHeading>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="vf-name">Business name</Label>
-              <Input id="vf-name" {...register('name')} placeholder="e.g. Lagos Gift Hub" />
-              {errors.name && <p className="text-destructive text-xs">{errors.name.message}</p>}
-            </div>
+            <FloatingInput id="vf-name" label="Business name" error={errors.name?.message} {...register('name')} />
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>State</Label>
-                <Controller
-                  control={control}
-                  name="state"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger aria-label="State">
-                        <SelectValue placeholder="Select state" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-60">
-                        {NIGERIAN_STATES.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.state && <p className="text-destructive text-xs">{errors.state.message}</p>}
-              </div>
-
-
+              <FloatingSelect id="vf-state" label="State" error={errors.state?.message} {...register('state')}>
+                <option value="">Select state</option>
+                {NIGERIAN_STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </FloatingSelect>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="vf-address">Business address</Label>
-              <Input id="vf-address" {...register('address')} placeholder="Street, area" />
-              {errors.address && <p className="text-destructive text-xs">{errors.address.message}</p>}
-            </div>
+            <FloatingInput
+              id="vf-address"
+              label="Business address"
+              error={errors.address?.message}
+              {...register('address')}
+            />
           </div>
 
           {/* Contact */}
@@ -191,40 +169,26 @@ export default function VendorFormModal({ open, onClose, vendor }: Props) {
             <SectionHeading icon={User}>Contact person</SectionHeading>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="vf-firstName">First name</Label>
-                <Input id="vf-firstName" {...register('firstName')} placeholder="First name" />
-                {errors.firstName && <p className="text-destructive text-xs">{errors.firstName.message}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="vf-lastName">Last name</Label>
-                <Input id="vf-lastName" {...register('lastName')} placeholder="Last name" />
-                {errors.lastName && <p className="text-destructive text-xs">{errors.lastName.message}</p>}
-              </div>
+              <FloatingInput id="vf-firstName" label="First name" error={errors.firstName?.message} {...register('firstName')} />
+              <FloatingInput id="vf-lastName" label="Last name" error={errors.lastName?.message} {...register('lastName')} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="vf-email">Email</Label>
-                <Input id="vf-email" type="email" {...register('email')} placeholder="vendor@email.com" />
-                {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
-              </div>
+              <FloatingInput id="vf-email" label="Email" type="email" error={errors.email?.message} {...register('email')} />
               <Controller
                 control={control}
                 name="phone"
                 render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="vf-phone">Phone</Label>
-                    <Input
-                      id="vf-phone"
-                      inputMode="numeric"
-                      placeholder="080-1234-5678"
-                      value={formatPhone(field.value ?? '')}
-                      onBlur={field.onBlur}
-                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    />
-                    {errors.phone && <p className="text-destructive text-xs">{errors.phone.message}</p>}
-                  </div>
+                  <FloatingInput
+                    id="vf-phone"
+                    label="Phone"
+                    hint="Their Nigerian number, e.g. 080-1234-5678."
+                    inputMode="numeric"
+                    value={formatPhone(field.value ?? '')}
+                    onBlur={field.onBlur}
+                    onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                    error={errors.phone?.message}
+                  />
                 )}
               />
             </div>
@@ -238,12 +202,12 @@ export default function VendorFormModal({ open, onClose, vendor }: Props) {
                 you have confirmed on the contacts already on file. Their old email and phone will be told, and no bank-details
                 link can be sent for {CONTACT_CHANGE_HOLD_HOURS} hours.
               </p>
-              <Input
+              <FloatingInput
+                id="vf-totp"
+                label="2FA code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                placeholder="2FA code"
-                aria-label="2FA code"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
               />
@@ -253,18 +217,14 @@ export default function VendorFormModal({ open, onClose, vendor }: Props) {
           {/* Notes */}
           <div className="space-y-4 border-t pt-4">
             <SectionHeading icon={FileText}>Additional info</SectionHeading>
-            <div className="space-y-1.5">
-              <Label htmlFor="vf-notes">
-                Notes <span className="text-muted-foreground font-normal">(optional)</span>
-              </Label>
-              <Textarea
-                id="vf-notes"
-                {...register('notes')}
-                placeholder="Capacity, service area, specialisations..."
-                rows={3}
-              />
-              {errors.notes && <p className="text-destructive text-xs">{errors.notes.message}</p>}
-            </div>
+            <FloatingTextarea
+              id="vf-notes"
+              label="Notes (optional)"
+              rows={3}
+              note="Capacity, service area, specialisations."
+              error={errors.notes?.message}
+              {...register('notes')}
+            />
           </div>
 
           <div className="flex justify-end gap-2 border-t pt-4">

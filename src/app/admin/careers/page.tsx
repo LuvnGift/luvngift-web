@@ -17,9 +17,7 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -289,50 +287,41 @@ function JobFields({ form }: { form: ReturnType<typeof useForm<FormValues>> }) {
 
   return (
     <>
-      <div className="space-y-2">
-        <Label>Title</Label>
-        <Input {...register('title')} placeholder="e.g. Senior Backend Engineer" />
-        {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
+      <FloatingInput id="job-title" label="Title" error={errors.title?.message} {...register('title')} />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FloatingInput id="job-department" label="Department (optional)" {...register('department')} />
+        <FloatingInput id="job-location" label="Location (optional)" hint="For example Lagos, or Remote." {...register('location')} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Department (optional)</Label>
-          <Input {...register('department')} placeholder="e.g. Engineering" />
-        </div>
-        <div className="space-y-2">
-          <Label>Location (optional)</Label>
-          <Input {...register('location')} placeholder="e.g. Lagos / Remote" />
-        </div>
+        <FloatingSelect
+          id="job-employment-type"
+          label="Employment type"
+          value={employmentType}
+          onChange={(e) => setValue('employmentType', e.target.value as JobEmploymentType)}
+        >
+          {EMPLOYMENT.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
+        </FloatingSelect>
+        <FloatingSelect
+          id="job-status"
+          label="Status"
+          value={status}
+          onChange={(e) => setValue('status', e.target.value as JobStatus)}
+        >
+          <option value="OPEN">Open</option>
+          <option value="CLOSED">Closed</option>
+        </FloatingSelect>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Employment type</Label>
-          <Select value={employmentType} onValueChange={(v) => setValue('employmentType', v as JobEmploymentType)}>
-            <SelectTrigger aria-label="Employment type"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {EMPLOYMENT.map((e) => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>Status</Label>
-          <Select value={status} onValueChange={(v) => setValue('status', v as JobStatus)}>
-            <SelectTrigger aria-label="Job status"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="OPEN">Open</SelectItem>
-              <SelectItem value="CLOSED">Closed</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Textarea {...register('description')} rows={8} placeholder="Role overview, responsibilities, requirements..." />
-        {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
-      </div>
+      <FloatingTextarea
+        id="job-description"
+        label="Description"
+        rows={8}
+        note="Role overview, responsibilities, requirements."
+        error={errors.description?.message}
+        {...register('description')}
+      />
     </>
   );
 }

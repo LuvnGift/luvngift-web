@@ -9,8 +9,7 @@ import { updateProfileSchema, UpdateProfileInput, hasBillingAddress } from '@luv
 import { BillingAddressForm } from '@/components/checkout/billing-address-form';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SavedCardsCard } from './saved-cards-card';
 import Link from 'next/link';
@@ -102,24 +101,45 @@ export default function AccountPage() {
             <CardContent>
               <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-4">
                 <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-                  <Field id="firstName" label="First name" error={pErr.firstName?.message}>
-                    <Input id="firstName" {...profileForm.register('firstName')} placeholder="Jane" autoComplete="given-name" />
-                  </Field>
-                  <Field id="lastName" label="Last name" error={pErr.lastName?.message}>
-                    <Input id="lastName" {...profileForm.register('lastName')} placeholder="Doe" autoComplete="family-name" />
-                  </Field>
-                  <Field id="username" label="Username" error={pErr.username?.message}>
-                    <Input id="username" {...profileForm.register('username')} />
-                  </Field>
-                  <Field id="email" label="Email" hint="Email cannot be changed.">
-                    <Input id="email" value={user?.email ?? ''} disabled />
-                  </Field>
-                  <Field id="phone" label={<>Phone <span className="text-muted-foreground">(optional)</span></>}>
-                    <Input id="phone" {...profileForm.register('phone')} type="tel" placeholder="+1 (555) 000-0000" />
-                  </Field>
-                  <Field id="dateOfBirth" label="Date of birth" hint="Used only to confirm you are 18 or older.">
-                    <Input id="dateOfBirth" {...profileForm.register('dateOfBirth')} type="date" max={latestAdultDateOfBirth()} />
-                  </Field>
+                  <FloatingInput
+                    id="firstName"
+                    label="First name"
+                    autoComplete="given-name"
+                    error={pErr.firstName?.message}
+                    {...profileForm.register('firstName')}
+                  />
+                  <FloatingInput
+                    id="lastName"
+                    label="Last name"
+                    autoComplete="family-name"
+                    error={pErr.lastName?.message}
+                    {...profileForm.register('lastName')}
+                  />
+                  <FloatingInput
+                    id="username"
+                    label="Username"
+                    autoComplete="username"
+                    error={pErr.username?.message}
+                    {...profileForm.register('username')}
+                  />
+                  <FloatingInput id="email" label="Email" hint="Email cannot be changed." value={user?.email ?? ''} disabled />
+                  <FloatingInput
+                    id="phone"
+                    label="Phone (optional)"
+                    type="tel"
+                    autoComplete="tel"
+                    error={pErr.phone?.message}
+                    {...profileForm.register('phone')}
+                  />
+                  <FloatingInput
+                    id="dateOfBirth"
+                    label="Date of birth"
+                    type="date"
+                    hint="Used only to confirm you are 18 or older."
+                    max={latestAdultDateOfBirth()}
+                    error={pErr.dateOfBirth?.message}
+                    {...profileForm.register('dateOfBirth')}
+                  />
                 </div>
                 <Button type="submit" disabled={profileForm.formState.isSubmitting}>
                   {profileForm.formState.isSubmitting ? 'Saving...' : 'Save changes'}
@@ -186,32 +206,5 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       <div className="grid items-start gap-6 lg:grid-cols-2">{children}</div>
     </section>
-  );
-}
-
-/** Label, control, then the error if there is one, otherwise the hint. */
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: React.ReactNode;
-  hint?: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error ? (
-        <p className="text-destructive text-xs">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
   );
 }

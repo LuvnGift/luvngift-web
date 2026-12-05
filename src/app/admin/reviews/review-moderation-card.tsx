@@ -15,10 +15,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Stars } from '@/components/reviews/stars';
 import { useSetReviewFeatured, useSetReviewReply, useSetReviewStatus } from '@/hooks/use-admin';
 
@@ -129,21 +126,25 @@ function RejectForm({ review, onDone }: { review: AdminReview; onDone: () => voi
         For our records only: the customer is not told the reason. A low rating or criticism is
         not a reason.
       </p>
-      <div className="space-y-1.5">
-        <Label>Reason</Label>
-        <Select value={reason} onValueChange={(v) => setReason(v as ReviewRejectionReason)}>
-          <SelectTrigger aria-label="Reason"><SelectValue placeholder="Choose a reason" /></SelectTrigger>
-          <SelectContent>
-            {REVIEW_REJECTION_REASONS.map((r) => (
-              <SelectItem key={r} value={r}>{REVIEW_REJECTION_LABELS[r]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`note-${review.id}`}>Internal note (optional)</Label>
-        <Input id={`note-${review.id}`} value={note} maxLength={REVIEW_REJECTION_NOTE_MAX} onChange={(e) => setNote(e.target.value)} placeholder="e.g. It included a phone number" />
-      </div>
+      <FloatingSelect
+        id={`reason-${review.id}`}
+        label="Reason"
+        value={reason ?? ''}
+        onChange={(e) => setReason(e.target.value as ReviewRejectionReason)}
+      >
+        <option value="" disabled>Choose a reason</option>
+        {REVIEW_REJECTION_REASONS.map((r) => (
+          <option key={r} value={r}>{REVIEW_REJECTION_LABELS[r]}</option>
+        ))}
+      </FloatingSelect>
+      <FloatingInput
+        id={`note-${review.id}`}
+        label="Internal note (optional)"
+        hint="For example: it included a phone number."
+        value={note}
+        maxLength={REVIEW_REJECTION_NOTE_MAX}
+        onChange={(e) => setNote(e.target.value)}
+      />
       <div className="flex gap-2">
         <Button size="sm" variant="destructive" disabled={!reason || setStatus.isPending} onClick={submit}>
           {review.status === 'APPROVED' ? 'Unpublish' : 'Reject'}
@@ -161,8 +162,14 @@ function ReplyForm({ review, onDone }: { review: AdminReview; onDone: () => void
 
   return (
     <div className="space-y-2 rounded-md border p-3">
-      <Label htmlFor={`reply-${review.id}`}>Public reply (shown under the review)</Label>
-      <Textarea id={`reply-${review.id}`} rows={3} value={text} maxLength={REVIEW_REPLY_MAX} onChange={(e) => setText(e.target.value)} />
+      <FloatingTextarea
+        id={`reply-${review.id}`}
+        label="Public reply (shown under the review)"
+        rows={3}
+        value={text}
+        maxLength={REVIEW_REPLY_MAX}
+        onChange={(e) => setText(e.target.value)}
+      />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={!text.trim() || setReply.isPending} onClick={() => save(text)}>Save reply</Button>
         {review.reply && (

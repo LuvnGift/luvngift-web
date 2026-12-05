@@ -16,10 +16,9 @@ import { Check, ArrowLeft, MapPin, PackageOpen, ShieldAlert } from 'lucide-react
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput, FloatingSelect } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
-import { FieldError } from '@/components/ui/field-error';
 import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
@@ -611,52 +610,30 @@ function RecipientStep({
         <form onSubmit={handleAdd} noValidate className="rounded-lg border p-4 space-y-3">
           <p className="font-medium text-sm">New recipient</p>
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="recipientName">Full name</Label>
-              <Input
-                id="recipientName"
-                aria-invalid={!!errors.recipientName}
-                {...register('recipientName')}
-              />
-              <FieldError message={errors.recipientName?.message} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="recipientPhone">Phone</Label>
-              <Input
-                id="recipientPhone"
-                placeholder="+234 801 234 5678"
-                aria-invalid={!!errors.recipientPhone}
-                {...register('recipientPhone')}
-              />
-              <FieldError message={errors.recipientPhone?.message} />
-            </div>
+            <FloatingInput
+              id="recipientName"
+              label="Full name"
+              error={errors.recipientName?.message}
+              {...register('recipientName')}
+            />
+            <FloatingInput
+              id="recipientPhone"
+              label="Phone"
+              type="tel"
+              hint="Their Nigerian number, e.g. +234 801 234 5678."
+              error={errors.recipientPhone?.message}
+              {...register('recipientPhone')}
+            />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="street">Street address</Label>
-            <Input id="street" aria-invalid={!!errors.street} {...register('street')} />
-            <FieldError message={errors.street?.message} />
-          </div>
+          <FloatingInput id="street" label="Street address" error={errors.street?.message} {...register('street')} />
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="city">City</Label>
-              <Input id="city" aria-invalid={!!errors.city} {...register('city')} />
-              <FieldError message={errors.city?.message} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="state">State</Label>
-              <select
-                id="state"
-                aria-invalid={!!errors.state}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                {...register('state')}
-              >
-                <option value="">Select state…</option>
-                {NIGERIAN_STATES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-              <FieldError message={errors.state?.message} />
-            </div>
+            <FloatingInput id="city" label="City" error={errors.city?.message} {...register('city')} />
+            <FloatingSelect id="state" label="State" error={errors.state?.message} {...register('state')}>
+              <option value="">Select state…</option>
+              {NIGERIAN_STATES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </FloatingSelect>
           </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={isPending} size="sm">
@@ -795,17 +772,13 @@ function BoxStep({
           ))}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="dietaryNotes" className="text-xs">
-            Anything else we should know? <span className="text-muted-foreground">(optional)</span>
-          </Label>
-          <Input
-            id="dietaryNotes"
-            value={dietaryNotes}
-            onChange={(e) => setDietaryNotes(e.target.value)}
-            placeholder="e.g. severe reaction to shellfish — please avoid entirely"
-          />
-        </div>
+        <FloatingInput
+          id="dietaryNotes"
+          label="Anything else we should know? (optional)"
+          hint="For example: severe reaction to shellfish, please avoid entirely."
+          value={dietaryNotes}
+          onChange={(e) => setDietaryNotes(e.target.value)}
+        />
 
         {/* This can reveal health or religious information — special-category
             data in the UK/EU — so the consent is stated where it is given. */}

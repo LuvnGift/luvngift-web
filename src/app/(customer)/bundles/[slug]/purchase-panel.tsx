@@ -15,13 +15,10 @@ import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
 import { formatCurrency, formatMoney } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -235,84 +232,62 @@ function CheckoutPanel({ bundle }: Props) {
           {/* Step 1 — Recipient details */}
           {checkoutStep === 'recipient' && (
             <form onSubmit={handleSubmit(handleRecipientSubmit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="firstName">First name</Label>
-                  <Input id="firstName" {...register('firstName')} placeholder="First name" />
-                  {errors.firstName && <p className="text-destructive text-xs">{errors.firstName.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="lastName">Last name</Label>
-                  <Input id="lastName" {...register('lastName')} placeholder="Last name" />
-                  {errors.lastName && <p className="text-destructive text-xs">{errors.lastName.message}</p>}
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                <FloatingInput
+                  id="firstName"
+                  label="First name"
+                  error={errors.firstName?.message}
+                  {...register('firstName')}
+                />
+                <FloatingInput
+                  id="lastName"
+                  label="Last name"
+                  error={errors.lastName?.message}
+                  {...register('lastName')}
+                />
               </div>
 
               <Controller
                 control={control}
                 name="recipientPhone"
                 render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="recipientPhone">Recipient phone</Label>
-                    <Input
-                      id="recipientPhone"
-                      inputMode="numeric"
-                      placeholder="080-1234-567"
-                      value={formatPhone(field.value ?? '')}
-                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                    />
-                    {errors.recipientPhone && <p className="text-destructive text-xs">{errors.recipientPhone.message}</p>}
-                  </div>
+                  <FloatingInput
+                    id="recipientPhone"
+                    label="Recipient phone"
+                    hint="Their Nigerian number, e.g. 080-1234-567."
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={formatPhone(field.value ?? '')}
+                    onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                    onBlur={field.onBlur}
+                    error={errors.recipientPhone?.message}
+                  />
                 )}
               />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="street">
-                  Delivery street address <span className="text-muted-foreground text-xs">(Nigeria)</span>
-                </Label>
-                <Input id="street" {...register('street')} placeholder="House number, street name" />
-                {errors.street && <p className="text-destructive text-xs">{errors.street.message}</p>}
+              <FloatingInput
+                id="street"
+                label="Delivery street address (Nigeria)"
+                error={errors.street?.message}
+                {...register('street')}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <FloatingInput id="city" label="City" error={errors.city?.message} {...register('city')} />
+                <FloatingSelect id="state" label="State" error={errors.state?.message} {...register('state')}>
+                  <option value="">Select state</option>
+                  {NIGERIAN_STATES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </FloatingSelect>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
-                  <Input id="city" {...register('city')} placeholder="Lagos" />
-                  {errors.city && <p className="text-destructive text-xs">{errors.city.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <Label>State</Label>
-                  <Controller
-                    control={control}
-                    name="state"
-                    render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger aria-label="Delivery state">
-                          <SelectValue placeholder="Select state" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {NIGERIAN_STATES.map((s) => (
-                            <SelectItem key={s} value={s}>{s}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.state && <p className="text-destructive text-xs">{errors.state.message}</p>}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="personalMessage">
-                  Personal message <span className="text-muted-foreground text-xs">(optional)</span>
-                </Label>
-                <Textarea
-                  id="personalMessage"
-                  {...register('personalMessage')}
-                  placeholder="A warm message for the recipient..."
-                  rows={3}
-                />
-              </div>
+              <FloatingTextarea
+                id="personalMessage"
+                label="Personal message (optional)"
+                rows={3}
+                {...register('personalMessage')}
+              />
 
               {canUsePoints && !order && (
                 <label className="flex items-start gap-2.5 rounded-md border p-3 text-sm cursor-pointer hover:bg-muted/40 transition-colors">

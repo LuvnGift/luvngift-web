@@ -4,8 +4,7 @@ import { useMemo, useState } from 'react';
 import { Minus, Plus, Search, X, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -183,11 +182,14 @@ export function ContentsDialog({
         ) : (
           <div className="space-y-4">
             <ContentsEditor value={lines} onChange={setLines} />
-            <div className="space-y-1.5">
-              <Label htmlFor="contents-reason">Why is the box changing?</Label>
-              <Textarea id="contents-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Garri replaces beans for the festive season" />
-              <p className="text-xs text-muted-foreground">Sent to every subscriber on this plan.</p>
-            </div>
+            <FloatingTextarea
+              id="contents-reason"
+              label="Why is the box changing?"
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              note="Sent to every subscriber on this plan, e.g. Garri replaces beans for the festive season."
+            />
             <div className="flex gap-2">
               <Button onClick={handleSave} disabled={save.isPending || lines.length === 0 || tooShort}>
                 {save.isPending ? <><Spinner size="sm" className="mr-2" />Saving…</> : 'Change the box'}

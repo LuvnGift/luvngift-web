@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { MessageCircle, X, Send, Bot, User, Headset, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
@@ -414,19 +415,19 @@ function ChatWidgetPanel() {
                 Leave your name and email and a person will get back to you — this is how we reach
                 you once you close this window.
               </p>
-              <Input
+              <FloatingInput
+                id="chat-contact-name"
+                label="Your name"
                 value={contact.name}
                 onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))}
-                placeholder="Your name"
-                className="text-sm"
                 autoComplete="name"
               />
-              <Input
+              <FloatingInput
+                id="chat-contact-email"
+                label="Email"
                 type="email"
                 value={contact.email}
                 onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))}
-                placeholder="you@example.com"
-                className="text-sm"
                 autoComplete="email"
               />
               {contactError && (

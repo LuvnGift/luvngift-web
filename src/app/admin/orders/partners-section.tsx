@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ExternalLink, Pencil, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { BAND_LABELS, formatMoney, type OrderSplitView } from '@luvngift/shared';
 import { PayoutActionDialog, type PayoutActionTarget } from '@/components/admin/payout-action-dialog';
@@ -119,21 +119,30 @@ function AmountEditor({ data }: { data: OrderFulfilment }) {
           ? `No partner amount on this order yet (a custom gift, or a bundle priced before its goods were costed). Set what the partner is paid: the goods plus the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`
           : `What the partner is paid for this order, goods + fee (₦). Usually goods + the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`}
       </p>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs space-y-1 block w-40">
-          <span className="text-muted-foreground">Partner is owed (₦)</span>
-          <Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-        </label>
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="w-44">
+          <FloatingInput
+            id="partner-amount"
+            label="Partner is owed (₦)"
+            inputMode="decimal"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </div>
         {withoutFee !== null && (
-          <Button size="sm" variant="outline" className="h-9 text-xs" onClick={() => setValue(String(withoutFee / 100))}>
+          <Button size="sm" variant="outline" className="h-12 text-xs" onClick={() => setValue(String(withoutFee / 100))}>
             Exclude fee ({nairaLabel(withoutFee)})
           </Button>
         )}
       </div>
-      <label className="text-xs space-y-1 block">
-        <span className="text-muted-foreground">Reason (kept in the audit log)</span>
-        <Input placeholder="e.g. Partner agreed to waive the fee for this order" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-      </label>
+      <FloatingInput
+        id="partner-amount-reason"
+        label="Reason (kept in the audit log)"
+        hint="For example: the partner agreed to waive the fee for this order."
+        value={reason}
+        maxLength={500}
+        onChange={(e) => setReason(e.target.value)}
+      />
       {current && amountNgn < current.amountNgn && amountNgn > 0 && (
         <p className="text-xs text-amber-700">Paying less than goods + the band fee needs the partner&apos;s agreement (Vendor Agreement § 6).</p>
       )}
@@ -252,9 +261,17 @@ function Confirmation({ data }: { data: OrderFulfilment }) {
         Recipient has not confirmed.{' '}
         {data.requireRecipientConfirmation && order.status !== 'DELIVERED' && <span className="text-amber-700">Settings require it before the partner can mark it delivered.</span>}
       </p>
-      <div className="flex gap-2">
-        <Input className="text-xs" placeholder="How did they confirm? e.g. Called Ada on 0803…, she has it" value={note} onChange={(e) => setNote(e.target.value)} />
-        <Button size="sm" variant="outline" disabled={note.trim().length < 10 || confirm.isPending} onClick={() => confirm.mutate(note.trim())}>
+      <div className="flex items-start gap-2">
+        <div className="flex-1">
+          <FloatingInput
+            id="recipient-confirm-note"
+            label="How did they confirm?"
+            hint="For example: called Ada on 0803…, she has it."
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </div>
+        <Button size="sm" variant="outline" className="h-12" disabled={note.trim().length < 10 || confirm.isPending} onClick={() => confirm.mutate(note.trim())}>
           Confirm on their word
         </Button>
       </div>

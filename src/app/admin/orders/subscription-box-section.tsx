@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { PackageOpen, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BoxPicker } from '@/components/subscriptions/box-picker';
@@ -133,13 +132,18 @@ export function EditBoxDialog({ box, order, onClose }: { box: AdminSubscriptionB
           </div>
         )}
         <BoxPicker items={box.catalogue} picked={picked} onChange={setPicked} slotCount={curated ? 50 : sub.slotCount} minFill={box.minFillPercent} whose="the" />
-        <div className="space-y-1.5">
-          <Label htmlFor="box-reason">Reason (sent to the subscriber)</Label>
-          <Textarea id="box-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. You asked us by phone to swap the beans for more rice." />
-          {reason.trim().length > 0 && reason.trim().length < MIN_REASON && (
-            <p className="text-xs text-muted-foreground">A few more words, please.</p>
-          )}
-        </div>
+        <FloatingTextarea
+          id="box-reason"
+          label="Reason (sent to the subscriber)"
+          rows={2}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          note={
+            reason.trim().length > 0 && reason.trim().length < MIN_REASON
+              ? 'A few more words, please.'
+              : 'For example: you asked us by phone to swap the beans for more rice.'
+          }
+        />
         {order && (
         <label className={`flex items-start gap-2 text-sm ${orderEditable ? 'cursor-pointer' : 'opacity-60'}`}>
           <input type="checkbox" className="h-4 w-4 mt-0.5" disabled={!orderEditable} checked={applyToOrder} onChange={(e) => setApplyToOrder(e.target.checked)} />

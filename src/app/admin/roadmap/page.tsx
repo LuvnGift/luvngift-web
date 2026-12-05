@@ -13,12 +13,9 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 
@@ -266,49 +263,45 @@ function RoadmapFields({ form }: { form: ReturnType<typeof useForm<FormValues>> 
 
   return (
     <>
-      <div className="space-y-2">
-        <Label>Title</Label>
-        <Input {...register('title')} placeholder="e.g. Canada-to-Canada gifting" />
-        {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
-      </div>
+      <FloatingInput id="roadmap-title" label="Title" error={errors.title?.message} {...register('title')} />
 
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Textarea {...register('description')} rows={3} placeholder="What this is and who it's for." />
-        {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
+      <FloatingTextarea
+        id="roadmap-description"
+        label="Description"
+        rows={3}
+        note="What this is and who it's for."
+        error={errors.description?.message}
+        {...register('description')}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FloatingSelect
+          id="roadmap-status"
+          label="Status"
+          value={status ?? ''}
+          onChange={(e) => setValue('status', e.target.value as RoadmapStatus)}
+        >
+          {STATUSES.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </FloatingSelect>
+        <FloatingInput
+          id="roadmap-sort-order"
+          label="Sort order"
+          type="number"
+          error={errors.sortOrder?.message}
+          {...register('sortOrder')}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Status</Label>
-          <Select value={status} onValueChange={(v) => setValue('status', v as RoadmapStatus)}>
-            <SelectTrigger aria-label="Roadmap status">
-              <SelectValue placeholder="Select status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUSES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>Sort order</Label>
-          <Input type="number" {...register('sortOrder')} />
-          {errors.sortOrder && <p className="text-xs text-destructive">{errors.sortOrder.message}</p>}
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Category (optional)</Label>
-          <Input {...register('category')} placeholder="e.g. New corridors" />
-        </div>
-        <div className="space-y-2">
-          <Label>Target label (optional)</Label>
-          <Input {...register('targetLabel')} placeholder='e.g. "Coming soon"' />
-          <p className="text-xs text-muted-foreground">Soft label only — avoid hard dates.</p>
-        </div>
+        <FloatingInput id="roadmap-category" label="Category (optional)" hint="For example: New corridors." {...register('category')} />
+        <FloatingInput
+          id="roadmap-target-label"
+          label="Target label (optional)"
+          note="A soft label like “Coming soon”. Avoid hard dates."
+          {...register('targetLabel')}
+        />
       </div>
     </>
   );

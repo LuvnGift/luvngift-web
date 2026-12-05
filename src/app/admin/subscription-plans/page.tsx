@@ -4,9 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, Pencil, Archive, RotateCcw, Trash2, Users, Calculator, AlertTriangle, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -602,29 +600,45 @@ function DetailsFields({
 }) {
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="name">Name</Label>
-        <Input id="name" aria-invalid={!!errors.name} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="Standard Grocery Box" />
-        <FieldError message={errors.name} />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="description">Description</Label>
-        <Textarea id="description" rows={3} aria-invalid={!!errors.description} value={value.description} onChange={(e) => onChange({ ...value, description: e.target.value })} />
-        <FieldError message={errors.description} />
-      </div>
+      <FloatingInput
+        id="name"
+        label="Name"
+        hint="For example: Standard Grocery Box."
+        value={value.name}
+        onChange={(e) => onChange({ ...value, name: e.target.value })}
+        error={errors.name}
+      />
+      <FloatingTextarea
+        id="description"
+        label="Description"
+        rows={3}
+        value={value.description}
+        onChange={(e) => onChange({ ...value, description: e.target.value })}
+        error={errors.description}
+      />
       <div className="grid sm:grid-cols-2 gap-3">
-        {!curated && <div className="space-y-1.5">
-          <Label htmlFor="slotCount">Item slots</Label>
-          {/* Raw string: a cleared input must fail by name, not save as 0. */}
-          <Input id="slotCount" type="number" min={1} aria-invalid={!!errors.slotCount} value={value.slotCount} onChange={(e) => onChange({ ...value, slotCount: e.target.value })} />
-          <FieldError message={errors.slotCount} />
-          <p className="text-xs text-muted-foreground">The most different items a box may hold.</p>
-        </div>}
-        <div className="space-y-1.5">
-          <Label htmlFor="sortOrder">Sort order</Label>
-          <Input id="sortOrder" type="number" min={0} aria-invalid={!!errors.sortOrder} value={value.sortOrder} onChange={(e) => onChange({ ...value, sortOrder: e.target.value })} />
-          <FieldError message={errors.sortOrder} />
-        </div>
+        {/* Raw string: a cleared input must fail by name, not save as 0. */}
+        {!curated && (
+          <FloatingInput
+            id="slotCount"
+            label="Item slots"
+            type="number"
+            min={1}
+            value={value.slotCount}
+            onChange={(e) => onChange({ ...value, slotCount: e.target.value })}
+            error={errors.slotCount}
+            note="The most different items a box may hold."
+          />
+        )}
+        <FloatingInput
+          id="sortOrder"
+          label="Sort order"
+          type="number"
+          min={0}
+          value={value.sortOrder}
+          onChange={(e) => onChange({ ...value, sortOrder: e.target.value })}
+          error={errors.sortOrder}
+        />
       </div>
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input type="checkbox" checked={value.isActive} onChange={(e) => onChange({ ...value, isActive: e.target.checked })} className="h-4 w-4" />

@@ -16,11 +16,9 @@ import {
 } from '@/components/ui/dialog';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Check, ChevronRight, Gift, Sparkles, User, FileText } from 'lucide-react';
@@ -304,42 +302,31 @@ export default function CustomGiftPage() {
                 <CardDescription>Help us match the gift to the moment.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
-                <div className="space-y-1.5">
-                  <Label>Occasion type</Label>
-                  <Select
-                    value={watched.occasionType}
-                    onValueChange={(v) => setValue('occasionType', v, { shouldValidate: true })}
-                  >
-                    <SelectTrigger aria-label="Occasion type">
-                      <SelectValue placeholder="Select an occasion" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {OCCASIONS.map((o) => (
-                        <SelectItem key={o} value={o}>{o}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.occasionType && (
-                    <p className="text-destructive text-xs">{errors.occasionType.message}</p>
-                  )}
-                </div>
+                <FloatingSelect
+                  id="occasionType"
+                  label="Occasion type"
+                  value={watched.occasionType ?? ''}
+                  onChange={(e) => setValue('occasionType', e.target.value, { shouldValidate: true })}
+                  error={errors.occasionType?.message}
+                >
+                  <option value="">Select an occasion</option>
+                  {OCCASIONS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </FloatingSelect>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="preferredDate">Preferred delivery date (optional)</Label>
-                  <Input
-                    id="preferredDate"
-                    type="date"
-                    min={new Date().toISOString().split('T')[0]}
-                    value={watched.preferredDate ? watched.preferredDate.split('T')[0] : ''}
-                    onChange={(e) => {
-                      const iso = e.target.value ? new Date(e.target.value).toISOString() : undefined;
-                      setValue('preferredDate', iso);
-                    }}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    We'll do our best to deliver by this date.
-                  </p>
-                </div>
+                <FloatingInput
+                  id="preferredDate"
+                  label="Preferred delivery date (optional)"
+                  type="date"
+                  hint="We'll do our best to deliver by this date."
+                  min={new Date().toISOString().split('T')[0]}
+                  value={watched.preferredDate ? watched.preferredDate.split('T')[0] : ''}
+                  onChange={(e) => {
+                    const iso = e.target.value ? new Date(e.target.value).toISOString() : undefined;
+                    setValue('preferredDate', iso);
+                  }}
+                />
               </CardContent>
             </>
           )}
@@ -352,86 +339,65 @@ export default function CustomGiftPage() {
                 <CardDescription>We'll deliver directly to them in Nigeria.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="firstName">First name</Label>
-                    <Input id="firstName" {...register('firstName')} placeholder="First name" />
-                    {errors.firstName && (
-                      <p className="text-destructive text-xs">{errors.firstName.message}</p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="lastName">Last name</Label>
-                    <Input id="lastName" {...register('lastName')} placeholder="Last name" />
-                    {errors.lastName && (
-                      <p className="text-destructive text-xs">{errors.lastName.message}</p>
-                    )}
-                  </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <FloatingInput
+                    id="firstName"
+                    label="First name"
+                    error={errors.firstName?.message}
+                    {...register('firstName')}
+                  />
+                  <FloatingInput
+                    id="lastName"
+                    label="Last name"
+                    error={errors.lastName?.message}
+                    {...register('lastName')}
+                  />
                 </div>
 
                 <Controller
                   control={control}
                   name="recipientPhone"
                   render={({ field }) => (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="recipientPhone">Recipient phone</Label>
-                      <Input
-                        id="recipientPhone"
-                        inputMode="numeric"
-                        placeholder="080-1234-5678"
-                        value={formatPhone(field.value ?? '')}
-                        onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                      />
-                      {errors.recipientPhone && (
-                        <p className="text-destructive text-xs">{errors.recipientPhone.message}</p>
-                      )}
-                    </div>
+                    <FloatingInput
+                      id="recipientPhone"
+                      label="Recipient phone"
+                      hint="Their Nigerian number, e.g. 080-1234-5678."
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={formatPhone(field.value ?? '')}
+                      onChange={(e) => field.onChange(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                      onBlur={field.onBlur}
+                      error={errors.recipientPhone?.message}
+                    />
                   )}
                 />
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="street">Street address</Label>
-                  <Input
-                    id="street"
-                    {...register('street')}
-                    placeholder="House number, street name"
-                  />
-                  {errors.street && (
-                    <p className="text-destructive text-xs">{errors.street.message}</p>
-                  )}
-                </div>
+                <FloatingInput
+                  id="street"
+                  label="Street address"
+                  error={errors.street?.message}
+                  {...register('street')}
+                />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="city">City / Area</Label>
-                    <Input
-                      id="city"
-                      {...register('city')}
-                      placeholder="e.g. Victoria Island"
-                    />
-                    {errors.city && (
-                      <p className="text-destructive text-xs">{errors.city.message}</p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>State</Label>
-                    <Select
-                      value={watched.state}
-                      onValueChange={(v) => setValue('state', v, { shouldValidate: true })}
-                    >
-                      <SelectTrigger aria-label="Delivery state">
-                        <SelectValue placeholder="Select state" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-60">
-                        {NIGERIAN_STATES.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.state && (
-                      <p className="text-destructive text-xs">{errors.state.message}</p>
-                    )}
-                  </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <FloatingInput
+                    id="city"
+                    label="City / Area"
+                    error={errors.city?.message}
+                    {...register('city')}
+                  />
+                  <FloatingSelect
+                    id="state"
+                    label="State"
+                    value={watched.state ?? ''}
+                    onChange={(e) => setValue('state', e.target.value, { shouldValidate: true })}
+                    error={errors.state?.message}
+                  >
+                    <option value="">Select state</option>
+                    {NIGERIAN_STATES.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </FloatingSelect>
                 </div>
               </CardContent>
             </>
@@ -472,77 +438,55 @@ export default function CustomGiftPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="description">Describe what you want</Label>
-                  <Textarea
-                    id="description"
-                    {...register('description')}
-                    placeholder="e.g. A food hamper with dry foods, cooking oil, and juice, plus a birthday cake. The recipient is a family of 5..."
-                    rows={4}
-                  />
-                  {errors.description && (
-                    <p className="text-destructive text-xs">{errors.description.message}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">Min. 10 characters. Be as specific as possible.</p>
-                </div>
+                <FloatingTextarea
+                  id="description"
+                  label="Describe what you want"
+                  rows={4}
+                  error={errors.description?.message}
+                  note="At least 10 characters. Be specific: what to include and who it is for, e.g. a food hamper and a birthday cake for a family of five."
+                  {...register('description')}
+                />
 
                 <Controller
                   control={control}
                   name="estimatedBudget"
                   render={({ field }) => (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="estimatedBudget">
-                        Estimated budget in {currency} (optional)
-                      </Label>
-                      <Input
-                        id="estimatedBudget"
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="e.g. 150"
-                        value={field.value ?? ''}
-                        onChange={(e) => {
-                          // Numbers only, with a single optional decimal point.
-                          let v = e.target.value.replace(/[^\d.]/g, '');
-                          const parts = v.split('.');
-                          if (parts.length > 2) v = `${parts[0]}.${parts.slice(1).join('')}`;
-                          field.onChange(v);
-                        }}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        In {currency}, the currency of your billing country.
-                      </p>
-                      {errors.estimatedBudget && (
-                        <p className="text-destructive text-xs">{errors.estimatedBudget.message}</p>
-                      )}
-                    </div>
+                    <FloatingInput
+                      id="estimatedBudget"
+                      label={`Estimated budget in ${currency} (optional)`}
+                      hint={`In ${currency}, the currency of your billing country.`}
+                      type="text"
+                      inputMode="decimal"
+                      value={field.value ?? ''}
+                      onChange={(e) => {
+                        // Numbers only, with a single optional decimal point.
+                        let v = e.target.value.replace(/[^\d.]/g, '');
+                        const parts = v.split('.');
+                        if (parts.length > 2) v = `${parts[0]}.${parts.slice(1).join('')}`;
+                        field.onChange(v);
+                      }}
+                      onBlur={field.onBlur}
+                      error={errors.estimatedBudget?.message}
+                    />
                   )}
                 />
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="personalMessage">Personal message (optional)</Label>
-                  <Textarea
-                    id="personalMessage"
-                    {...register('personalMessage')}
-                    placeholder="A message to include with the gift..."
-                    rows={2}
-                  />
-                  {errors.personalMessage && (
-                    <p className="text-destructive text-xs">{errors.personalMessage.message}</p>
-                  )}
-                </div>
+                <FloatingTextarea
+                  id="personalMessage"
+                  label="Personal message (optional)"
+                  rows={2}
+                  error={errors.personalMessage?.message}
+                  {...register('personalMessage')}
+                />
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="specialInstructions">Special instructions (optional)</Label>
-                  <Textarea
-                    id="specialInstructions"
-                    {...register('specialInstructions')}
-                    placeholder="Any allergies, preferences, or packaging instructions..."
-                    rows={2}
-                  />
-                  {errors.specialInstructions && (
-                    <p className="text-destructive text-xs">{errors.specialInstructions.message}</p>
-                  )}
-                </div>
+                <FloatingTextarea
+                  id="specialInstructions"
+                  label="Special instructions (optional)"
+                  rows={2}
+                  note="Allergies, preferences or packaging instructions."
+                  error={errors.specialInstructions?.message}
+                  {...register('specialInstructions')}
+                />
               </CardContent>
             </>
           )}

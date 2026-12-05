@@ -14,8 +14,7 @@ import { useMe } from '@/hooks/use-auth';
 import { ADMIN_PROFILE_PATH } from '@/lib/auth-redirect';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
@@ -114,22 +113,21 @@ export default function AdminAccessPage() {
             </p>
           </div>
 
-          <form onSubmit={search} className="flex flex-wrap items-end gap-3">
+          <form onSubmit={search} className="flex flex-wrap items-start gap-3">
             <div className="min-w-[260px] flex-1">
-              <Label htmlFor="email">Email address</Label>
-              <Input
+              <FloatingInput
                 id="email"
+                label="Email address"
                 type="email"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setFound(null);
                 }}
-                placeholder="person@example.com"
                 autoComplete="off"
               />
             </div>
-            <Button type="submit" variant="outline" disabled={lookup.isPending || !email.trim()}>
+            <Button type="submit" variant="outline" className="h-12" disabled={lookup.isPending || !email.trim()}>
               {lookup.isPending ? (
                 <><Spinner size="sm" className="mr-2" />Looking up…</>
               ) : (

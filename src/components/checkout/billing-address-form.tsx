@@ -18,17 +18,10 @@ import { useAuthStore } from '@/store/auth.store';
 import { useSetLocation } from '@/hooks/use-user';
 import { useGeoCountry } from '@/hooks/use-geo-country';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { FieldError } from '@/components/ui/field-error';
+import { FloatingInput, FloatingSelect } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 
-export const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
 const CURRENCY_WORDS = { CAD: 'Canadian dollars', GBP: 'British pounds', USD: 'US dollars' } as const;
-
-const POSTAL_PLACEHOLDER: Record<string, string> = { CA: 'A1B 2C3', US: '10001', GB: 'SW1A 1AA' };
 
 interface Props {
   /** Label of the save button, e.g. "Continue" at checkout, "Save address" on the account page. */
@@ -97,77 +90,83 @@ export function BillingAddressForm({ submitLabel, onSaved, silent = false }: Pro
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="buyerCountry">Country</Label>
-          <select id="buyerCountry" autoComplete="country" {...register('buyerCountry')} className={SELECT_CLASS}>
+        <div className="space-y-1 sm:col-span-2">
+          <FloatingSelect
+            id="buyerCountry"
+            label="Country"
+            autoComplete="country"
+            error={errors.buyerCountry?.message}
+            {...register('buyerCountry')}
+          >
             <option value="">Select country…</option>
             {COUNTRIES.map((c) => (
               <option key={c.code} value={c.code}>{c.name}</option>
             ))}
-          </select>
-          <FieldError message={errors.buyerCountry?.message} />
+          </FloatingSelect>
           {currency && (
             <p className="text-xs text-muted-foreground">You&apos;ll pay in {CURRENCY_WORDS[currency]}.</p>
           )}
         </div>
 
-
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="billingStreet">Street address</Label>
-          <Input id="billingStreet" autoComplete="street-address" {...register('billingStreet')} placeholder="123 Main St" />
-          <FieldError message={errors.billingStreet?.message} />
+        <div className="sm:col-span-2">
+          <FloatingInput
+            id="billingStreet"
+            label="Street address"
+            autoComplete="street-address"
+            error={errors.billingStreet?.message}
+            {...register('billingStreet')}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <FloatingInput
+            id="billingStreet2"
+            label="Apartment, suite, unit (optional)"
+            autoComplete="address-line2"
+            error={errors.billingStreet2?.message}
+            {...register('billingStreet2')}
+          />
         </div>
 
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="billingStreet2">
-            Apartment, suite, unit <span className="text-muted-foreground">(optional)</span>
-          </Label>
-          <Input id="billingStreet2" autoComplete="address-line2" {...register('billingStreet2')} />
-          <FieldError message={errors.billingStreet2?.message} />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="billingCity">City</Label>
-          <Input id="billingCity" autoComplete="address-level2" {...register('billingCity')} />
-          <FieldError message={errors.billingCity?.message} />
-        </div>
+        <FloatingInput
+          id="billingCity"
+          label="City"
+          autoComplete="address-level2"
+          error={errors.billingCity?.message}
+          {...register('billingCity')}
+        />
 
         {/* Required everywhere except the few countries with no states (shared needsRegion). */}
-        {needsRegion(country) && (
-          <div className="space-y-1.5">
-            <Label htmlFor="buyerProvince">{regionLabel(country)}</Label>
-            {regionOptions(country) ? (
-              <select
-                id="buyerProvince"
-                autoComplete="address-level1"
-                {...register('buyerProvince')}
-                className={SELECT_CLASS}
-              >
-                <option value="">Select {regionLabel(country).toLowerCase()}…</option>
-                {regionOptions(country)!.map((r) => (
-                  <option key={r.code} value={r.code}>{r.name}</option>
-                ))}
-              </select>
-            ) : (
-              <Input id="buyerProvince" autoComplete="address-level1" {...register('buyerProvince')} />
-            )}
-            <FieldError message={errors.buyerProvince?.message} />
-          </div>
-        )}
+        {needsRegion(country) &&
+          (regionOptions(country) ? (
+            <FloatingSelect
+              id="buyerProvince"
+              label={regionLabel(country)}
+              autoComplete="address-level1"
+              error={errors.buyerProvince?.message}
+              {...register('buyerProvince')}
+            >
+              <option value="">Select {regionLabel(country).toLowerCase()}…</option>
+              {regionOptions(country)!.map((r) => (
+                <option key={r.code} value={r.code}>{r.name}</option>
+              ))}
+            </FloatingSelect>
+          ) : (
+            <FloatingInput
+              id="buyerProvince"
+              label={regionLabel(country)}
+              autoComplete="address-level1"
+              error={errors.buyerProvince?.message}
+              {...register('buyerProvince')}
+            />
+          ))}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="billingPostalCode">
-            Postal / ZIP code
-            {!needsPostalCode(country) && <span className="text-muted-foreground"> (optional)</span>}
-          </Label>
-          <Input
-            id="billingPostalCode"
-            autoComplete="postal-code"
-            {...register('billingPostalCode')}
-            placeholder={POSTAL_PLACEHOLDER[country] ?? ''}
-          />
-          <FieldError message={errors.billingPostalCode?.message} />
-        </div>
+        <FloatingInput
+          id="billingPostalCode"
+          label={needsPostalCode(country) ? 'Postal / ZIP code' : 'Postal / ZIP code (optional)'}
+          autoComplete="postal-code"
+          error={errors.billingPostalCode?.message}
+          {...register('billingPostalCode')}
+        />
       </div>
 
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>

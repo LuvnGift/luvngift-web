@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BATCH_EXCLUSION_LABELS, createPayoutBatchSchema } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
 import { TotpField } from '@/components/admin/payout-action-dialog';
 import { nairaLabel, useBatchPreview, useCreatePayoutBatch, usePayoutBatches } from '@/hooks/use-partners';
@@ -144,10 +144,13 @@ function NewBatch({ onCancel }: { onCancel: () => void }) {
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Note (optional)</span>
-          <Input placeholder="e.g. Friday run, or Advances for Tuesday's orders" value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
+        <FloatingInput
+          id="batch-note"
+          label="Note (optional)"
+          hint="For example: Friday run, or Advances for Tuesday's orders."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
         <TotpField value={totpCode} onChange={setTotpCode} />
       </div>
       <p className="text-sm">

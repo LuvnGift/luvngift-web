@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Camera, ShieldAlert, Replace } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FloatingInput } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
@@ -226,9 +227,10 @@ export function DeliveryProofSection({ order }: { order: Order }) {
                 className="text-xs"
               />
             </div>
-            <Input
-              placeholder="Note (optional) — e.g. handed to recipient's daughter"
-              className="h-8 text-xs"
+            <FloatingInput
+              id="proof-note"
+              label="Note (optional)"
+              hint="For example: handed to the recipient's daughter."
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />

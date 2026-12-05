@@ -13,9 +13,8 @@ import {
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -25,13 +24,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
 import { bundlePricingFormSchema, toBundlePricingInput, type BundlePricingFormValues } from '@/lib/admin-schemas';
@@ -140,65 +132,42 @@ function BundleForm({
       <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-      {/* Occasion */}
-      <div className="space-y-2">
-        <Label>Occasion</Label>
-        <Select
-          value={form.watch('occasionId')}
-          onValueChange={(v) => form.setValue('occasionId', v, { shouldValidate: true })}
-        >
-          <SelectTrigger aria-label="Occasion">
-            <SelectValue placeholder="Select occasion..." />
-          </SelectTrigger>
-          <SelectContent>
-            {occasions.map((o) => (
-              <SelectItem key={o.id} value={o.id}>
-                {o.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {form.formState.errors.occasionId && (
-          <p className="text-xs text-destructive">{form.formState.errors.occasionId.message}</p>
-        )}
+      <FloatingSelect
+        id="bundle-occasion"
+        label="Occasion"
+        value={form.watch('occasionId') ?? ''}
+        onChange={(e) => form.setValue('occasionId', e.target.value, { shouldValidate: true })}
+        error={form.formState.errors.occasionId?.message}
+      >
+        <option value="">Select occasion…</option>
+        {occasions.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </FloatingSelect>
+
+      <FloatingInput id="bundle-name" label="Name" error={form.formState.errors.name?.message} {...form.register('name')} />
       </div>
 
-      {/* Name */}
-      <div className="space-y-2">
-        <Label>Name</Label>
-        <Input {...form.register('name')} placeholder="e.g. Classic Birthday Box" />
-        {form.formState.errors.name && (
-          <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
-        )}
-      </div>
-      </div>
-
-      {/* Description */}
-      <div className="space-y-2">
-        <Label>Description</Label>
-        <Textarea {...form.register('description')} rows={3} placeholder="Describe what's in this bundle..." />
-        {form.formState.errors.description && (
-          <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>
-        )}
-      </div>
+      <FloatingTextarea
+        id="bundle-description"
+        label="Description"
+        rows={3}
+        error={form.formState.errors.description?.message}
+        {...form.register('description')}
+      />
 
       {pricing}
 
-      {/* Estimated delivery */}
-      <div className="space-y-2">
-        <Label>Estimated Delivery (days)</Label>
-        <Input
-          type="number"
-          min="1"
-          {...form.register('estimatedDeliveryDays')}
-          placeholder="7"
-        />
-        {form.formState.errors.estimatedDeliveryDays && (
-          <p className="text-xs text-destructive">
-            {form.formState.errors.estimatedDeliveryDays.message}
-          </p>
-        )}
-      </div>
+      <FloatingInput
+        id="bundle-delivery-days"
+        label="Estimated delivery (days)"
+        type="number"
+        min="1"
+        error={form.formState.errors.estimatedDeliveryDays?.message}
+        {...form.register('estimatedDeliveryDays')}
+      />
       </div>
 
       <div className="space-y-4">
@@ -217,17 +186,22 @@ function BundleForm({
           </Button>
         </div>
         {imageFields.map((field, idx) => (
-          <div key={field.id} className="flex gap-2">
-            <Input
-              {...form.register(`images.${idx}.url`)}
-              placeholder="https://..."
-              className="flex-1"
-            />
+          <div key={field.id} className="flex items-start gap-2">
+            <div className="flex-1">
+              <FloatingInput
+                id={`bundle-image-${idx}`}
+                label={`Image ${idx + 1} URL`}
+                inputMode="url"
+                {...form.register(`images.${idx}.url`)}
+              />
+            </div>
             {imageFields.length > 1 && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="h-12"
+                aria-label={`Remove image ${idx + 1}`}
                 onClick={() => removeImage(idx)}
               >
                 <X className="h-4 w-4" />
@@ -272,34 +246,27 @@ function BundleForm({
               )}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2 space-y-1">
-                <Input
+              <div className="col-span-2">
+                <FloatingInput
+                  id={`bundle-item-${idx}-name`}
+                  label="Item name"
+                  error={form.formState.errors.items?.[idx]?.name?.message}
                   {...form.register(`items.${idx}.name`)}
-                  placeholder="Item name"
                 />
-                {form.formState.errors.items?.[idx]?.name && (
-                  <p className="text-xs text-destructive">
-                    {form.formState.errors.items[idx]?.name?.message}
-                  </p>
-                )}
               </div>
-              <div className="space-y-1">
-                <Input
-                  type="number"
-                  min="1"
-                  {...form.register(`items.${idx}.quantity`)}
-                  placeholder="Qty"
-                />
-                {form.formState.errors.items?.[idx]?.quantity && (
-                  <p className="text-xs text-destructive">
-                    {form.formState.errors.items[idx]?.quantity?.message}
-                  </p>
-                )}
-              </div>
+              <FloatingInput
+                id={`bundle-item-${idx}-qty`}
+                label="Qty"
+                type="number"
+                min="1"
+                error={form.formState.errors.items?.[idx]?.quantity?.message}
+                {...form.register(`items.${idx}.quantity`)}
+              />
             </div>
-            <Input
+            <FloatingInput
+              id={`bundle-item-${idx}-description`}
+              label="Description (optional)"
               {...form.register(`items.${idx}.description`)}
-              placeholder="Description (optional)"
             />
           </div>
         ))}
@@ -315,17 +282,13 @@ function BundleForm({
         <p className="text-sm font-semibold">SEO content (public page)</p>
         <div className="grid gap-4 lg:grid-cols-2">
 
-        <div className="space-y-2">
-          <Label>About this gift</Label>
-          <Textarea
-            {...form.register('seoBody')}
-            rows={5}
-            placeholder="Long-form copy shown below the bundle. Separate paragraphs with a blank line."
-          />
-          <p className="text-xs text-muted-foreground">
-            1–2 unique paragraphs. Helps this product page rank for searches.
-          </p>
-        </div>
+        <FloatingTextarea
+          id="bundle-seo-body"
+          label="About this gift"
+          rows={5}
+          note="Shown below the bundle. 1–2 unique paragraphs, separated by a blank line. Helps this page rank for searches."
+          {...form.register('seoBody')}
+        />
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -356,8 +319,8 @@ function BundleForm({
                   <X className="h-3 w-3" />
                 </Button>
               </div>
-              <Input {...form.register(`faqs.${idx}.question`)} placeholder="Question" />
-              <Textarea {...form.register(`faqs.${idx}.answer`)} placeholder="Answer" rows={2} />
+              <FloatingInput id={`bundle-faq-${idx}-q`} label="Question" {...form.register(`faqs.${idx}.question`)} />
+              <FloatingTextarea id={`bundle-faq-${idx}-a`} label="Answer" rows={2} {...form.register(`faqs.${idx}.answer`)} />
             </div>
           ))}
         </div>
