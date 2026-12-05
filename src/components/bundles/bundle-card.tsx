@@ -11,6 +11,7 @@ import { formatCurrency } from '@luvngift/shared';
 import type { Bundle } from '@luvngift/shared';
 import { formatDeliveryRange } from '@luvngift/shared';
 import { RatingSummary } from '@/components/reviews/rating-summary';
+import { bundleItemsHref } from '@/lib/bundle-links';
 
 interface BundleCardProps {
   // deliveryWindowDays is supplied by the API alongside the bundle, so no page
@@ -23,7 +24,9 @@ export function BundleCard({ bundle }: BundleCardProps) {
   const displayPrice = ready ? formatCurrency(convert(bundle.price), currency as any) : null;
 
   return (
-    <Card className="flex flex-col overflow-hidden hover:shadow-md transition-shadow">
+    // The whole card opens the bundle: the "View bundle" link stretches over it
+    // (after:inset-0), and "+N more" sits above that layer with its own link.
+    <Card className="relative flex flex-col overflow-hidden hover:shadow-md transition-shadow">
       <div className="relative aspect-video bg-muted">
         {bundle.images?.[0] ? (
           <Image
@@ -51,7 +54,18 @@ export function BundleCard({ bundle }: BundleCardProps) {
             </Badge>
           ))}
           {(bundle.items?.length ?? 0) > 3 && (
-            <Badge variant="outline" className="text-xs">+{bundle.items.length - 3} more</Badge>
+            <Link
+              href={bundleItemsHref(bundle.slug)}
+              aria-label={`See all ${bundle.items.length} items in ${bundle.name}`}
+              className="relative z-10 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Badge
+                variant="outline"
+                className="text-xs text-primary hover:bg-primary/5 hover:underline"
+              >
+                +{bundle.items.length - 3} more
+              </Badge>
+            </Link>
           )}
         </div>
 
@@ -75,7 +89,9 @@ export function BundleCard({ bundle }: BundleCardProps) {
           <span className="text-muted-foreground text-xs">Delivery included</span>
         </span>
         <Button size="sm" asChild>
-          <Link href={`/bundles/${bundle.slug}`}>View bundle</Link>
+          <Link href={`/bundles/${bundle.slug}`} className="after:absolute after:inset-0">
+            View bundle
+          </Link>
         </Button>
       </CardFooter>
     </Card>

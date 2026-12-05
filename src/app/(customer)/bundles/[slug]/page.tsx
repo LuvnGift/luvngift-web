@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, Check } from 'lucide-react';
+import { Clock } from 'lucide-react';
+import { BackLink } from '@/components/layout/back-link';
 import { PurchasePanel } from './purchase-panel';
+import { BundleItemsList } from './bundle-items-list';
+import { BundleGallery } from './bundle-gallery';
 import { FaqSection } from '@/components/seo/faq-section';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
 import { formatDeliveryRange } from '@luvngift/shared';
@@ -149,68 +150,36 @@ export default async function BundleDetailPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <Link
-        href="/occasions"
+      <BackLink
+        fallbackHref="/occasions"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back
-      </Link>
+      />
+
+      {/* Header — full width, so the picture and the buying column below start
+          level. Server-rendered so Google indexes the full product copy. */}
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-bold md:text-3xl">{bundle.name}</h1>
+        {/* From the bundle payload: no extra fetch on this prerendered page. */}
+        <RatingSummary rating={bundle.rating} href="#reviews" />
+        <p className="max-w-3xl text-muted-foreground">{bundle.description}</p>
+        <div className="flex items-center gap-2 pt-1 text-sm text-muted-foreground">
+          <Clock className="h-4 w-4" />
+          <span>
+            Estimated delivery:{' '}
+            {formatDeliveryRange(bundle.estimatedDeliveryDays, bundle.deliveryWindowDays)}
+          </span>
+        </div>
+      </div>
 
       <div className="grid md:grid-cols-2 gap-10">
-        {/* Images — server-rendered for indexable alt text and LCP */}
-        <div className="space-y-3">
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-muted">
-            {bundle.images?.[0] ? (
-              <Image src={bundle.images[0]} alt={bundle.name} fill priority className="object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-5xl">🎁</div>
-            )}
-          </div>
-          {bundle.images?.slice(1, 3).length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
-              {bundle.images.slice(1, 3).map((img, i) => (
-                <div key={i} className="relative aspect-video rounded-lg overflow-hidden bg-muted">
-                  <Image src={img} alt={`${bundle.name} ${i + 2}`} fill className="object-cover" />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Photos — server-rendered (alt text, LCP); thumbnails swap the main one. */}
+        <BundleGallery images={bundle.images ?? []} name={bundle.name} />
 
-        {/* Details — server-rendered so Google indexes the full product copy */}
-        <div className="space-y-5">
-          <div>
-            <h1 className="text-2xl font-bold mb-2">{bundle.name}</h1>
-            {/* From the bundle payload: no extra fetch on this prerendered page. */}
-            <RatingSummary rating={bundle.rating} href="#reviews" className="mb-2" />
-            <p className="text-muted-foreground">{bundle.description}</p>
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="h-4 w-4" />
-            <span>
-              Estimated delivery:{' '}
-              {formatDeliveryRange(bundle.estimatedDeliveryDays, bundle.deliveryWindowDays)}
-            </span>
-          </div>
-
-          <div>
-            <h2 className="text-sm font-semibold mb-2">What's included</h2>
-            <ul className="space-y-1">
-              {bundle.items?.map((item) => (
-                <li key={item.id} className="flex items-center gap-2 text-sm">
-                  <Check className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                  <span>{item.quantity > 1 ? `${item.quantity}× ` : ''}{item.name}</span>
-                  {item.description && (
-                    <span className="text-muted-foreground">— {item.description}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Price + checkout is interactive (currency conversion, Stripe) — client island */}
+        {/* Price and checkout first, so they are never pushed down by a long
+            item list. The panel is a client island (currency, Stripe). */}
+        <div className="space-y-6">
           <PurchasePanel bundle={bundle} />
+          {bundle.items?.length > 0 && <BundleItemsList items={bundle.items} />}
         </div>
       </div>
 
