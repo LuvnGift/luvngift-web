@@ -6,7 +6,7 @@ import type { BundleItem } from '@luvngift/shared';
 import { cn } from '@/lib/utils';
 import { BUNDLE_ITEMS_ANCHOR } from '@/lib/bundle-links';
 
-/** How many items show before "Show all". */
+/** How many items show before "Show N more items". */
 const VISIBLE = 6;
 /** Hiding fewer than this many behind a button saves nothing, so show them all. */
 const MIN_HIDDEN = 3;
@@ -72,7 +72,7 @@ export function BundleItemsList({ items }: { items: BundleItem[] }) {
           onClick={() => setExpanded((e) => !e)}
           className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
-          {expanded ? 'Show fewer' : `Show all ${items.length} items (${hiddenCount} more)`}
+          {expanded ? 'Show fewer' : `Show ${hiddenCount} more items`}
           <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
         </button>
       )}

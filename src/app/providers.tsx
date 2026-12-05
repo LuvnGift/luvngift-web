@@ -6,6 +6,7 @@ import { queryClient } from '@/lib/query-client';
 import { api } from '@/lib/api';
 import { connectSocket, getSocket, reauthenticateSocket } from '@/lib/socket';
 import { useAuthStore } from '@/store/auth.store';
+import { useTrackInAppHistory } from '@/lib/in-app-history';
 
 /**
  * Who the socket connects as, asked on every (re)connect: a fresh token for a
@@ -38,6 +39,7 @@ function useRealtimeSocket() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useRealtimeSocket();
+  useTrackInAppHistory();
   return (
     <QueryClientProvider client={queryClient}>
       {children}

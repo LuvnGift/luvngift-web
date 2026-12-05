@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
+import { BackLink } from '@/components/layout/back-link';
 import { PurchasePanel } from './purchase-panel';
 import { BundleItemsList } from './bundle-items-list';
+import { BundleGallery } from './bundle-gallery';
 import { FaqSection } from '@/components/seo/faq-section';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
 import { formatDeliveryRange } from '@luvngift/shared';
@@ -150,12 +150,10 @@ export default async function BundleDetailPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <Link
-        href="/occasions"
+      <BackLink
+        fallbackHref="/occasions"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Back
-      </Link>
+      />
 
       {/* Header — full width, so the picture and the buying column below start
           level. Server-rendered so Google indexes the full product copy. */}
@@ -174,25 +172,8 @@ export default async function BundleDetailPage({ params }: Props) {
       </div>
 
       <div className="grid md:grid-cols-2 gap-10">
-        {/* Images — server-rendered for indexable alt text and LCP */}
-        <div className="space-y-3">
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-muted">
-            {bundle.images?.[0] ? (
-              <Image src={bundle.images[0]} alt={bundle.name} fill priority className="object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-5xl">🎁</div>
-            )}
-          </div>
-          {bundle.images?.slice(1, 3).length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
-              {bundle.images.slice(1, 3).map((img, i) => (
-                <div key={i} className="relative aspect-video rounded-lg overflow-hidden bg-muted">
-                  <Image src={img} alt={`${bundle.name} ${i + 2}`} fill className="object-cover" />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Photos — server-rendered (alt text, LCP); thumbnails swap the main one. */}
+        <BundleGallery images={bundle.images ?? []} name={bundle.name} />
 
         {/* Price and checkout first, so they are never pushed down by a long
             item list. The panel is a client island (currency, Stripe). */}
