@@ -345,11 +345,15 @@ export const useResolveSession = () => {
 };
 
 // ---------- Occasions ----------
-export const useAdminOccasions = (page = 1, limit = 20) =>
+export const useAdminOccasions = (page = 1, limit = 20, search = '') =>
   useQuery({
-    queryKey: ['admin', 'occasions', page, limit],
+    queryKey: ['admin', 'occasions', page, limit, search],
     queryFn: () =>
-      api.get('/api/v1/admin/occasions', { params: { page, limit } }).then((r) => r.data.data),
+      api
+        .get('/api/v1/admin/occasions', { params: { page, limit, search: search || undefined } })
+        .then((r) => r.data.data),
+    // Keep the table up while the next page or search loads, so the search box keeps focus.
+    placeholderData: (prev) => prev,
   });
 
 export const useAllOccasions = () =>
@@ -405,11 +409,15 @@ export const useDeleteOccasion = () => {
 };
 
 // ---------- Bundles ----------
-export const useAdminBundles = (page = 1, limit = 20) =>
+export const useAdminBundles = (page = 1, limit = 20, search = '') =>
   useQuery({
-    queryKey: ['admin', 'bundles', page, limit],
+    queryKey: ['admin', 'bundles', page, limit, search],
     queryFn: () =>
-      api.get('/api/v1/admin/bundles', { params: { page, limit } }).then((r) => r.data.data),
+      api
+        .get('/api/v1/admin/bundles', { params: { page, limit, search: search || undefined } })
+        .then((r) => r.data.data),
+    // Keep the table up while the next page or search loads, so the search box keeps focus.
+    placeholderData: (prev) => prev,
   });
 
 export const useCreateBundle = () => {
@@ -683,6 +691,8 @@ export const useVendors = (
           params: { page, limit, search: search || undefined, includeInactive, status },
         })
         .then((r) => r.data.data),
+    // Keep the rows up while the next page or search loads.
+    placeholderData: (prev) => prev,
   });
 
 export const useVendor = (id: string | null) =>

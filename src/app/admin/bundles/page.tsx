@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -24,7 +24,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, X, Calculator } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Calculator, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { AdminPagination } from '@/components/admin/admin-pagination';
 import { toast } from 'sonner';
 import { bundlePricingFormSchema, toBundlePricingInput, type BundlePricingFormValues } from '@/lib/admin-schemas';
 import { BundlePricingFields, BundlePricingDialog, EMPTY_BUNDLE_PRICING } from './bundle-pricing';
@@ -341,7 +343,17 @@ function BundleForm({
 
 export default function AdminBundlesPage() {
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useAdminBundles(page);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  // Search as the admin types, once they pause; a new search starts at page 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+  const { data, isLoading, isFetching } = useAdminBundles(page, 20, search);
   const { data: occasions = [] } = useAllOccasions();
   const createBundle = useCreateBundle();
   const updateBundle = useUpdateBundle();
@@ -467,6 +479,20 @@ export default function AdminBundlesPage() {
         </Button>
       </div>
 
+      <div className="flex items-center gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search by bundle or occasion name..."
+            aria-label="Search bundles"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
+        {isFetching && <Spinner size="sm" />}
+      </div>
+
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -485,7 +511,7 @@ export default function AdminBundlesPage() {
                 {bundles.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                      No bundles found.
+                      {search ? `No bundles match "${search}".` : 'No bundles found.'}
                     </td>
                   </tr>
                 ) : (
@@ -559,29 +585,13 @@ export default function AdminBundlesPage() {
       </Card>
 
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Page {meta.page} of {meta.totalPages} ({meta.total} bundles)
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= meta.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <AdminPagination
+          page={meta.page}
+          totalPages={meta.totalPages}
+          total={meta.total}
+          noun="bundles"
+          onPageChange={setPage}
+        />
       )}
 
       {/* Create dialog */}
