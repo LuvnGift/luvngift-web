@@ -43,12 +43,14 @@ export interface AdminOrderList {
  * would only ever see the current page. Keeps the previous result on screen
  * while a new tab loads, so switching tabs doesn't flash a spinner.
  */
-export const useAdminOrders = ({ tab, q, sort, page }: OrderListParams, limit = 20) =>
+export const useAdminOrders = ({ tab, q, sort, page, customised }: OrderListParams, limit = 20) =>
   useQuery<AdminOrderList>({
-    queryKey: ['admin', 'orders', 'list', { tab, q, sort, page, limit }],
+    queryKey: ['admin', 'orders', 'list', { tab, q, sort, page, limit, customised }],
     queryFn: () =>
       api
-        .get('/api/v1/admin/orders', { params: { tab, q: q || undefined, sort, page, limit } })
+        .get('/api/v1/admin/orders', {
+          params: { tab, q: q || undefined, sort, page, limit, customised: customised ? 'true' : undefined },
+        })
         .then((r) => r.data.data),
     placeholderData: (prev) => prev,
   });

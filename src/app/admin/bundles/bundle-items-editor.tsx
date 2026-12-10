@@ -290,6 +290,11 @@ function ItemFields({ idx, form, catalogue, autoFocus }: FieldsProps) {
     // Keep a display name admin typed; replace a blank one or the previous item's name.
     const name = current?.name?.trim();
     if (!name || (linked && name === linked.name)) form.setValue(`items.${idx}.name`, item.name, opts);
+    // Same for the description: copy the catalogue's ("5kg bag") unless admin wrote their own.
+    const desc = current?.description?.trim();
+    if (!desc || (linked && desc === (linked.description ?? '').trim())) {
+      form.setValue(`items.${idx}.description`, item.description?.trim() ?? '', opts);
+    }
     form.setValue(`items.${idx}.customItemId`, item.id, opts);
   };
 
@@ -344,7 +349,9 @@ function CataloguePicker({ catalogue, linked, autoFocus, error, onPick }: Picker
   const q = query.trim().toLowerCase();
   const matches = q
     ? [...catalogue.values()]
-        .filter((i) => usable(i) && `${i.name} ${i.category}`.toLowerCase().includes(q))
+        .filter((i) =>
+          usable(i) && `${i.name} ${i.description ?? ''} ${i.category}`.toLowerCase().includes(q),
+        )
         .slice(0, 8)
     : [];
 
@@ -353,7 +360,8 @@ function CataloguePicker({ catalogue, linked, autoFocus, error, onPick }: Picker
       <p className="text-xs">
         {linked ? (
           <>
-            Catalogue item: <strong>{linked.name}</strong>{' '}
+            Catalogue item: <strong>{linked.name}</strong>
+            {linked.description?.trim() && <span> ({linked.description.trim()})</span>}{' '}
             <span className="text-muted-foreground">· {naira(linked.price)} each</span>
             {!usable(linked) && <span className="ml-1 text-destructive">(inactive: pick another)</span>}
           </>
@@ -385,16 +393,22 @@ function CataloguePicker({ catalogue, linked, autoFocus, error, onPick }: Picker
             <li key={item.id}>
               <button
                 type="button"
-                className="flex w-full items-center justify-between px-2 py-1.5 text-left hover:bg-muted"
+                className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left hover:bg-muted"
                 onClick={() => {
                   onPick(item);
                   setQuery('');
                 }}
               >
-                <span>
-                  {item.name} <span className="text-xs text-muted-foreground">· {item.category}</span>
+                <span className="min-w-0">
+                  <span className="block">
+                    {item.name} <span className="text-xs text-muted-foreground">· {item.category}</span>
+                  </span>
+                  {/* Size or pack ("5kg bag", "pack of 6") tells same-named items apart. */}
+                  {item.description?.trim() && (
+                    <span className="block text-xs text-muted-foreground">{item.description.trim()}</span>
+                  )}
                 </span>
-                <span className="text-xs text-muted-foreground">{naira(item.price)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{naira(item.price)}</span>
               </button>
             </li>
           ))}
