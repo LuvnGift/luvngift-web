@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet, AlertTriangle, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -66,6 +67,7 @@ export default function AdminCataloguePage() {
   const { data: categories = [] } = useAdminItemCategories();
   const [managing, setManaging] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [search, setSearch] = useState('');
 
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
   const [open, setOpen] = useState(false);
@@ -97,6 +99,24 @@ export default function AdminCataloguePage() {
     }
     return ordered;
   }, [items, categories]);
+
+  // Client-side: every item is already loaded. Matches name, description,
+  // aisle or state, so "rice", "tubers" and "lagos" all work.
+  const query = search.trim().toLowerCase();
+  const visibleGroups = useMemo(() => {
+    if (!query) return groups;
+    return groups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((item) =>
+          [item.name, item.description ?? '', g.label, ...(item.availableStates ?? [])].some((t) =>
+            t.toLowerCase().includes(query),
+          ),
+        ),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [groups, query]);
+  const matchCount = visibleGroups.reduce((n, g) => n + g.items.length, 0);
 
   const openNew = () => {
     setEditing(null);
@@ -230,7 +250,30 @@ export default function AdminCataloguePage() {
           </div>
         </div>
       ) : (
-        groups.map(({ key, label, items: catItems }) => (
+        <>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="relative w-full max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Search items, categories or states..."
+                aria-label="Search catalogue"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {query ? `${matchCount} of ${items.length} items` : `${items.length} items`}
+            </p>
+          </div>
+
+          {visibleGroups.length === 0 && (
+            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+              Nothing matches &ldquo;{search.trim()}&rdquo;.
+            </div>
+          )}
+
+        {visibleGroups.map(({ key, label, items: catItems }) => (
           <section key={key}>
             <h2
               className={`text-xs uppercase tracking-wide mb-2 ${key === UNFILED ? 'text-red-700 font-semibold' : 'text-muted-foreground'}`}
@@ -242,11 +285,11 @@ export default function AdminCataloguePage() {
                 </span>
               )}
             </h2>
-            <ul className="space-y-2">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {catItems.map((item) => (
                 <li
                   key={item.id}
-                  className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${
+                  className={`flex flex-col justify-between gap-2 rounded-lg border p-3 ${
                     item.isActive ? '' : 'opacity-60'
                   }`}
                 >
@@ -265,18 +308,22 @@ export default function AdminCataloguePage() {
                       )}
                     </p>
                     {item.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2" title={item.description}>
+                        {item.description}
+                      </p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 min-w-0">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
                       {(item.availableStates?.length ?? 0) === 0
                         ? 'Nationwide'
                         : `${item.availableStates.length} state${item.availableStates.length === 1 ? '' : 's'}: ${item.availableStates.slice(0, 4).join(', ')}${item.availableStates.length > 4 ? '…' : ''}`}
+                      </span>
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-medium">
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-medium mr-auto">
                       {getCurrencySymbol(item.currency ?? 'NGN')}
                       {isLegacy(item)
                         ? (item.price / 100).toFixed(2)
@@ -301,7 +348,8 @@ export default function AdminCataloguePage() {
               ))}
             </ul>
           </section>
-        ))
+        ))}
+        </>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
