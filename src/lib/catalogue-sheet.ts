@@ -45,7 +45,7 @@ export const SHEET_COLUMNS: SheetColumn[] = [
   },
   {
     key: 'description', header: 'Description', aliases: [], required: false, width: 36,
-    help: `Optional. Tells items with the same name apart, e.g. "5kg bag" and "10kg bag". Up to ${CATALOGUE_ITEM_DESCRIPTION_MAX} characters.`,
+    help: `Optional. The size of ONE unit, which tells items with the same name apart, e.g. "5kg bag" and "10kg bag", or "125g tin". Never a count like "3 × 125g tins": a bundle sets how many. Up to ${CATALOGUE_ITEM_DESCRIPTION_MAX} characters.`,
   },
   {
     key: 'category', header: 'Category', aliases: [], required: true, width: 22,

@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useImportCatalogue } from '@/hooks/use-admin';
 import { parseSheet, type ExportItem, type ParsedRow } from '@/lib/catalogue-sheet';
-import { buildCatalogueWorkbook, downloadBlob, readCatalogueFile } from '@/lib/catalogue-workbook';
+import { LOAD_FAILED_MESSAGE, buildCatalogueWorkbook, downloadBlob, readCatalogueFile } from '@/lib/catalogue-workbook';
 
 /**
  * Admin → Catalogue → Import from Excel. Choose a file, read it in the browser,
@@ -158,13 +158,17 @@ function ChooseStep({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const download = async (withItems: boolean) => {
     setDownloading(true);
+    setDownloadError(null);
     try {
       const blob = await buildCatalogueWorkbook(categoryNames, withItems ? items : []);
       const date = new Date().toISOString().slice(0, 10);
       downloadBlob(blob, withItems ? `luvngift-catalogue-${date}.xlsx` : 'luvngift-catalogue-template.xlsx');
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'The download failed. Try again.');
     } finally {
       setDownloading(false);
     }
@@ -208,7 +212,14 @@ function ChooseStep({
           <Upload className="h-4 w-4 mr-1" /> Choose file
         </Button>
       </div>
-      {error && <p className="text-red-700 bg-red-50 rounded-md p-3">{error}</p>}
+      {[downloadError, error].filter(Boolean).map((message) => (
+        <div key={message} className="text-red-700 bg-red-50 rounded-md p-3 flex items-start justify-between gap-3">
+          <p>{message}</p>
+          {message === LOAD_FAILED_MESSAGE && (
+            <Button size="sm" variant="outline" onClick={() => window.location.reload()}>Reload page</Button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

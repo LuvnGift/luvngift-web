@@ -18,8 +18,30 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 /** A catalogue of 1,000 rows is well under 1MB; anything near this is not one. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
+export const LOAD_FAILED_MESSAGE =
+  'The spreadsheet tool could not be loaded. Check your connection, reload the page and try again.';
+
+/**
+ * exceljs is its own chunk, fetched on first use. A dropped connection, or a
+ * redeploy since the page loaded (the old chunk is gone), fails that fetch.
+ * Webpack forgets a failed chunk, so one retry can succeed; after that admin
+ * gets a message instead of an unhandled ChunkLoadError.
+ */
+async function loadExcel() {
+  try {
+    return await import('exceljs');
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      return await import('exceljs');
+    } catch {
+      throw new Error(LOAD_FAILED_MESSAGE);
+    }
+  }
+}
+
 async function newWorkbook(): Promise<Workbook> {
-  const mod = await import('exceljs');
+  const mod = await loadExcel();
   const ExcelJS = (mod as unknown as { default?: typeof mod }).default ?? mod;
   return new ExcelJS.Workbook();
 }
