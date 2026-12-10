@@ -44,9 +44,17 @@ describe('catalogueItemFormSchema', () => {
   });
 
   it('rejects a price above the API cap, catching a missing /100 conversion', () => {
-    // 1,000,000.01 major units exceeds the 1_000_000_00 smallest-unit cap.
-    const result = catalogueItemFormSchema.safeParse({ ...validItem, priceMajor: '1000000.01' });
+    // 10,000,000.01 major units exceeds the 10_000_000_00 smallest-unit cap.
+    const result = catalogueItemFormSchema.safeParse({ ...validItem, priceMajor: '10000000.01' });
     expect(result.success).toBe(false);
+  });
+
+  it('accepts a cost above ₦1m (live flowers)', () => {
+    expect(catalogueItemFormSchema.safeParse({ ...validItem, priceMajor: '2500000' }).success).toBe(true);
+  });
+
+  it('rejects a state name that is not ours, which would hide the item there', () => {
+    expect(catalogueItemFormSchema.safeParse({ ...validItem, availableStates: ['lagos'] }).success).toBe(false);
   });
 
   it('rejects NaN stock, which is what a cleared number input coerces to', () => {
