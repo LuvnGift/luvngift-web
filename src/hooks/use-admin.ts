@@ -8,7 +8,7 @@ import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStat
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
 import type { SubscriptionInterval as Interval } from '@luvngift/shared';
 import type { input } from 'zod';
-import type { BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
+import type { BundleLine, BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
 // The pricing responses are declared once, in @luvngift/shared, and the API
 // builds them from the same declarations.
 import type {
@@ -427,13 +427,12 @@ export const useCreateBundle = () => {
       occasionId: string;
       name: string;
       description: string;
-      /** The cost stack, in kobo; the price is derived from it. */
-      sourcingNgn: number;
+      /** The cost stack; the goods line is the catalogue cost of `items`, worked out by the API. */
       packagingNgn: number;
       platformPercent: number;
       estimatedDeliveryDays: number;
       images: string[];
-      items: { name: string; description?: string; quantity: number }[];
+      items: BundleLine[];
       seoBody?: string;
       faqs?: { question: string; answer: string }[];
     }) => api.post('/api/v1/admin/bundles', data).then((r) => r.data.data),
@@ -457,7 +456,7 @@ export const useUpdateBundle = () => {
       description?: string;
       estimatedDeliveryDays?: number;
       images?: string[];
-      items?: { name: string; description?: string; quantity: number }[];
+      items?: BundleLine[];
       isActive?: boolean;
       seoBody?: string;
       faqs?: { question: string; answer: string }[];

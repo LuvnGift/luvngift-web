@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   useAdminBundles,
   useCreateBundle,
@@ -28,9 +27,10 @@ import { Plus, Pencil, Trash2, X, Calculator, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { AdminPagination } from '@/components/admin/admin-pagination';
 import { toast } from 'sonner';
-import { bundlePricingFormSchema, toBundlePricingInput, type BundlePricingFormValues } from '@/lib/admin-schemas';
-import { BundlePricingFields, BundlePricingDialog, EMPTY_BUNDLE_PRICING } from './bundle-pricing';
+import { bundleStackFormSchema, toBundleStackInput, type BundlePricingFormValues } from '@/lib/admin-schemas';
+import { BundlePricingDialog, NewBundlePricing, EMPTY_BUNDLE_PRICING } from './bundle-pricing';
 import { BundleItemsEditor } from './bundle-items-editor';
+import { bundleFormSchema, toBundleLines, type BundleFormValues } from './bundle-form';
 import type { Bundle, Occasion } from '@luvngift/shared';
 
 // Local extension: the installed @luvngift/shared types may not yet include the
@@ -52,34 +52,11 @@ type AdminBundle = Bundle & {
   liveMarkupBps?: number | null;
   /** Cost stack: the platform share the price earns at today's rate. */
   livePlatformBps?: number | null;
+  /** Every line is a catalogue item, so the bundle is priced from the catalogue. */
+  catalogueBuilt?: boolean;
+  /** What the lines cost in the catalogue today (kobo); null for a legacy bundle or an inactive item. */
+  catalogueGoodsNgn?: number | null;
 };
-
-// Kept in sync with createBundleSchema in @luvngift/shared
-const bundleItemSchema = z.object({
-  name: z.string().trim().min(2, 'Item name must be at least 2 characters').max(100),
-  description: z.string().trim().max(500).optional(),
-  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
-});
-
-const bundleFormSchema = z.object({
-  occasionId: z.string().min(1, 'Occasion is required'),
-  name: z.string().trim().min(3, 'Name must be at least 3 characters').max(100),
-  description: z.string().trim().min(10, 'Description must be at least 10 characters').max(2000),
-  estimatedDeliveryDays: z.coerce.number().int().min(1).max(30, 'Cannot exceed 30 days'),
-  images: z.array(z.object({ url: z.string().url('Must be a valid URL') })).min(1, 'At least one image required'),
-  items: z.array(bundleItemSchema).min(1, 'At least one item required'),
-  seoBody: z.string().optional().or(z.literal('')),
-  faqs: z
-    .array(
-      z.object({
-        question: z.string().optional().or(z.literal('')),
-        answer: z.string().optional().or(z.literal('')),
-      }),
-    )
-    .optional(),
-});
-
-export type BundleFormValues = z.infer<typeof bundleFormSchema>;
 
 const defaultValues: BundleFormValues = {
   occasionId: '',
@@ -87,7 +64,7 @@ const defaultValues: BundleFormValues = {
   description: '',
   estimatedDeliveryDays: 7,
   images: [{ url: '' }],
-  items: [{ name: '', description: '', quantity: 1 }],
+  items: [{ customItemId: '', name: '', description: '', quantity: 1 }],
   seoBody: '',
   faqs: [],
 };
@@ -322,21 +299,18 @@ export default function AdminBundlesPage() {
   });
 
   const handleCreate = (values: BundleFormValues) => {
-    const pricing = bundlePricingFormSchema.safeParse(newPricing);
+    const pricing = bundleStackFormSchema.safeParse(newPricing);
     if (!pricing.success) {
-      toast.error('Set the goods cost, partner fees and platform share: the price is worked out from them.');
+      toast.error('Set the packaging and platform share: the price is worked out from them and the items.');
       return;
     }
     createBundle.mutate(
       {
         ...values,
-        ...toBundlePricingInput(pricing.data),
+        // The goods cost is the catalogue cost of the items, worked out by the API.
+        ...toBundleStackInput(pricing.data),
         images: values.images.map((i) => i.url),
-        items: values.items.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          description: item.description || undefined,
-        })),
+        items: toBundleLines(values.items),
         ...seoPayload(values),
       },
       {
@@ -354,6 +328,8 @@ export default function AdminBundlesPage() {
       estimatedDeliveryDays: bundle.estimatedDeliveryDays,
       images: bundle.images.map((url) => ({ url })),
       items: bundle.items.map((item) => ({
+        // Empty on a legacy line: the editor asks admin to pick its catalogue item.
+        customItemId: item.customItemId ?? '',
         name: item.name,
         description: item.description ?? '',
         quantity: item.quantity,
@@ -370,11 +346,7 @@ export default function AdminBundlesPage() {
         id: editTarget.id,
         ...values,
         images: values.images.map((i) => i.url),
-        items: values.items.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          description: item.description || undefined,
-        })),
+        items: toBundleLines(values.items),
         ...seoPayload(values),
       },
       { onSuccess: () => setEditTarget(null) },
@@ -552,7 +524,7 @@ export default function AdminBundlesPage() {
             pricing={
               <div className="space-y-2">
                 <Label>Price</Label>
-                <BundlePricingFields value={newPricing} onChange={setNewPricing} />
+                <NewBundlePricing form={createForm} value={newPricing} onChange={setNewPricing} />
               </div>
             }
           />
@@ -574,8 +546,8 @@ export default function AdminBundlesPage() {
             onCancel={() => setEditTarget(null)}
             pricing={
               <p className="text-xs text-muted-foreground">
-                To change the price, use the calculator button in the list: it works the price out from
-                the cost stack.
+                Saving new items does not change the price. To reprice, use the calculator button in
+                the list: it works the price out from the items&rsquo; catalogue cost and the cost stack.
               </p>
             }
           />
@@ -592,8 +564,34 @@ const pctLabel = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, ''
 /** Gap below the target markup at which the list prompts a republish (the daily alert uses Settings). */
 const SLIPPED_BPS = 1000;
 
-/** How the price was made, and whether the naira has eroded its margin. */
+/** How the price was made, and whether the naira or the catalogue has eroded its margin. */
 function PricingNote({ bundle }: { bundle: AdminBundle }) {
+  return (
+    <>
+      <PriceBasis bundle={bundle} />
+      <CatalogueNote bundle={bundle} />
+    </>
+  );
+}
+
+/** Whether the items are linked to the catalogue, and whether their cost has moved since publishing. */
+function CatalogueNote({ bundle }: { bundle: AdminBundle }) {
+  if (!bundle.catalogueBuilt) {
+    return <span className="block text-xs text-amber-700">Items not linked to the catalogue: edit to link them</span>;
+  }
+  if (bundle.catalogueGoodsNgn == null) {
+    return <span className="block text-xs text-destructive">An item is inactive or has no naira cost: replace it</span>;
+  }
+  if (bundle.sourcingNgn == null || bundle.catalogueGoodsNgn === bundle.sourcingNgn) return null;
+  const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;
+  return (
+    <span className="block text-xs text-amber-700">
+      Items now cost {naira(bundle.catalogueGoodsNgn)} (priced on {naira(bundle.sourcingNgn)}): republish to update
+    </span>
+  );
+}
+
+function PriceBasis({ bundle }: { bundle: AdminBundle }) {
   if (bundle.sourcingNgn != null && bundle.platformBps != null) return <StackNote bundle={bundle} />;
   if (bundle.sourcingNgn == null || bundle.markupBps == null) {
     return <span className="block text-xs text-amber-700">Typed by hand: not derived yet</span>;

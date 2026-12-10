@@ -169,6 +169,17 @@ export const toBundlePricingInput = (v: BundlePricingFormValues) => ({
   platformPercent: Number(v.platformPercent),
 });
 
+/**
+ * A new bundle's stack without the goods line: the goods cost is the catalogue
+ * cost of its items, worked out by the API (adminCreateBundleSchema).
+ */
+export const bundleStackFormSchema = bundlePricingFormSchema.omit({ sourcingMajor: true });
+
+export const toBundleStackInput = (v: Omit<BundlePricingFormValues, 'sourcingMajor'>) => ({
+  packagingNgn: toKobo(v.packagingMajor),
+  platformPercent: Number(v.platformPercent),
+});
+
 /** A stored stack (kobo / basis points) → form values; blanks for a legacy item. */
 export const stackFormValues = (row: {
   goodsNgn?: number | null;
