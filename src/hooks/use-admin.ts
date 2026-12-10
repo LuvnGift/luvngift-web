@@ -8,7 +8,7 @@ import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStat
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
 import type { SubscriptionInterval as Interval } from '@luvngift/shared';
 import type { input } from 'zod';
-import type { BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
+import type { BundleEditRules, BundleLine, BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
 // The pricing responses are declared once, in @luvngift/shared, and the API
 // builds them from the same declarations.
 import type {
@@ -427,13 +427,12 @@ export const useCreateBundle = () => {
       occasionId: string;
       name: string;
       description: string;
-      /** The cost stack, in kobo; the price is derived from it. */
-      sourcingNgn: number;
+      /** The cost stack; the goods line is the catalogue cost of `items`, worked out by the API. */
       packagingNgn: number;
       platformPercent: number;
       estimatedDeliveryDays: number;
       images: string[];
-      items: { name: string; description?: string; quantity: number }[];
+      items: BundleLine[];
       seoBody?: string;
       faqs?: { question: string; answer: string }[];
     }) => api.post('/api/v1/admin/bundles', data).then((r) => r.data.data),
@@ -457,7 +456,7 @@ export const useUpdateBundle = () => {
       description?: string;
       estimatedDeliveryDays?: number;
       images?: string[];
-      items?: { name: string; description?: string; quantity: number }[];
+      items?: BundleLine[];
       isActive?: boolean;
       seoBody?: string;
       faqs?: { question: string; answer: string }[];
@@ -1649,6 +1648,26 @@ export const useUpdateSubscriptionRules = () => {
     },
     onError: (err: any) =>
       toast.error(err?.response?.data?.error?.message ?? 'Failed to update subscription rules'),
+  });
+};
+
+export const useBundleEditRules = () =>
+  useQuery<BundleEditRules & { defaults: BundleEditRules }>({
+    queryKey: ['admin', 'settings', 'bundle-edit-rules'],
+    queryFn: () => api.get('/api/v1/admin/settings/bundle-edit-rules').then((r) => r.data.data),
+  });
+
+export const useUpdateBundleEditRules = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: BundleEditRules) =>
+      api.put('/api/v1/admin/settings/bundle-edit-rules', data).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'settings', 'bundle-edit-rules'] });
+      toast.success('Bundle editing updated');
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to update bundle editing'),
   });
 };
 
