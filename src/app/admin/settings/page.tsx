@@ -15,6 +15,7 @@ import { FloatingInput } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { FulfilmentRulesCard } from './fulfilment-rules-card';
+import { BundleEditRulesCard } from './bundle-edit-rules-card';
 import { subscriptionRulesSchema } from '@luvngift/shared';
 
 const SECTIONS = [
@@ -22,6 +23,7 @@ const SECTIONS = [
   { id: 'delivery-window', label: 'Delivery window' },
   { id: 'fulfilment', label: 'Fulfilment partners' },
   { id: 'subscription-pricing', label: 'Subscription pricing' },
+  { id: 'bundle-editing', label: 'Bundle editing' },
 ];
 
 export default function AdminSettingsPage() {
@@ -62,6 +64,9 @@ export default function AdminSettingsPage() {
           </section>
           <section id="subscription-pricing" className="scroll-mt-6">
             <SubscriptionRulesCard />
+          </section>
+          <section id="bundle-editing" className="scroll-mt-6">
+            <BundleEditRulesCard />
           </section>
         </div>
       </div>

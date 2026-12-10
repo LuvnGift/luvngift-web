@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag } from 'lucide-react';
+import { PencilLine, ShoppingBag } from 'lucide-react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,7 +23,10 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import type { Bundle, Order as SharedOrder } from '@luvngift/shared';
+import type { Bundle, EditedBundleLine, Order as SharedOrder } from '@luvngift/shared';
+import { useBundleQuote } from '@/hooks/use-bundles';
+import { loadEdit, saveEdit } from '@/lib/bundle-edit';
+import { BundleEditor } from './bundle-editor';
 import { usePoints } from '@/hooks/use-subscriptions';
 import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
@@ -110,6 +113,7 @@ function CheckoutPanel({ bundle }: Props) {
   const canUsePoints = !!points && points.balance >= points.minRedeem;
   const router = useRouter();
   const returnPath = `/bundles/${bundle.slug}`;
+  const edit = useBundleEdit(bundle);
 
   const { register, handleSubmit, formState: { errors }, control, reset } = useForm<RecipientForm>({
     resolver: zodResolver(recipientSchema),
@@ -166,11 +170,14 @@ function CheckoutPanel({ bundle }: Props) {
         // The API takes off no more than the order allows, so the whole balance is offered.
         targetOrder = await createOrder({
           bundleId: bundle.id,
+          // A customised bundle goes with the price the buyer was shown; the API refuses it if that moved.
+          ...(edit.lines && edit.quote.data ? { items: edit.lines, expectedBundlePrice: edit.quote.data.usdCents } : {}),
           ...payload,
           ...(usePointsOnOrder && canUsePoints ? { redeemPoints: points!.balance } : {}),
         } as Parameters<typeof createOrder>[0]);
         setOrder(targetOrder);
         clearPendingCheckout();
+        edit.clearSaved();
       }
       const intent = await createPaymentIntent({ orderId: targetOrder.id });
       setClientSecret(intent.clientSecret);
@@ -185,11 +192,15 @@ function CheckoutPanel({ bundle }: Props) {
           toast.error('We could not confirm you are signed in. Please try again.');
         }
       }
+      // The price of a customised bundle moved: show the new one before they try again.
+      if (err?.response?.status === 409) edit.quote.refetch();
       // Anything else is reported by the hooks.
     }
   };
 
-  const displayPrice = ready ? formatCurrency(convert(bundle.price), currency as any) : null;
+  const usdPrice = edit.lines ? edit.quote.data?.usdCents : bundle.price;
+  const displayPrice = ready && usdPrice !== undefined ? formatCurrency(convert(usdPrice), currency as any) : null;
+  const editBlocks = !!edit.lines && (!edit.quote.data || edit.quote.isFetching || edit.quote.data.belowMinimum);
 
   return (
     <div className="rounded-lg border p-5">
@@ -199,10 +210,24 @@ function CheckoutPanel({ bundle }: Props) {
           : <span className="h-9 w-28 animate-pulse rounded bg-muted inline-block" />}
         <Badge variant="secondary">{ready ? currency : '...'}</Badge>
       </div>
+      {edit.lines && (
+        <p className="-mt-2 mb-3 text-xs text-muted-foreground">
+          Customised ({edit.lines.length} {edit.lines.length === 1 ? 'item' : 'items'}).{' '}
+          <button type="button" className="underline underline-offset-2" onClick={() => edit.apply(null)}>
+            Back to the original
+          </button>
+        </p>
+      )}
+      {bundle.editable && (
+        <Button variant="outline" className="mb-2 w-full gap-2" onClick={() => edit.setEditorOpen(true)}>
+          <PencilLine className="h-4 w-4" />
+          {edit.lines ? 'Change your bundle' : 'Customise this bundle'}
+        </Button>
+      )}
       <Button
         size="lg"
         className="w-full gap-2"
-        disabled={!billing.ready}
+        disabled={!billing.ready || editBlocks}
         onClick={openCheckout}
       >
         <ShoppingBag className="h-4 w-4" />
@@ -211,6 +236,16 @@ function CheckoutPanel({ bundle }: Props) {
       <p className="text-muted-foreground mt-2 text-center text-xs">
         Delivery included. You&apos;ll review the full order and total before any payment is taken.
       </p>
+
+      {bundle.editable && (
+        <BundleEditor
+          bundle={bundle}
+          value={edit.lines}
+          open={edit.editorOpen}
+          onOpenChange={edit.setEditorOpen}
+          onApply={edit.apply}
+        />
+      )}
 
       {/* Checkout Dialog */}
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
@@ -341,6 +376,27 @@ function CheckoutPanel({ bundle }: Props) {
       </Dialog>
     </div>
   );
+}
+
+// ─── Customised bundle ────────────────────────────────────────────────────────
+
+/**
+ * The buyer's edit of this bundle and its price. Kept in the browser so it
+ * survives signing in; null = the published bundle at its published price.
+ */
+function useBundleEdit(bundle: Bundle) {
+  const [lines, setLines] = useState<EditedBundleLine[] | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  // Read after mount: the server never sees the browser's storage.
+  useEffect(() => {
+    if (bundle.editable) setLines(loadEdit(bundle.id));
+  }, [bundle.id, bundle.editable]);
+  const quote = useBundleQuote(bundle.id, lines);
+  const apply = (next: EditedBundleLine[] | null) => {
+    setLines(next);
+    saveEdit(bundle.id, next);
+  };
+  return { lines, quote, apply, editorOpen, setEditorOpen, clearSaved: () => saveEdit(bundle.id, null) };
 }
 
 // ─── Order summary ────────────────────────────────────────────────────────────
