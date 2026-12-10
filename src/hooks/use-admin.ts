@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import type { OrderConversation } from '@luvngift/shared';
+import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
 import type { SubscriptionInterval as Interval } from '@luvngift/shared';
@@ -1398,9 +1399,13 @@ export const useAdminCatalogueItems = (page = 1, limit = 50) =>
 export interface AdminCatalogueItem {
   id: string;
   name: string;
+  description: string | null;
   category: string;
+  /** Null for an item saved before categories were managed: it must be re-filed. */
+  categoryId: string | null;
   price: number;
   currency: string;
+  stock: number;
   isActive: boolean;
   availableStates: string[];
 }
@@ -1462,6 +1467,23 @@ export const useDeleteCatalogueItem = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
       toast.success('Item deactivated');
+    },
+  });
+};
+
+/**
+ * A spreadsheet import. `dryRun` previews (nothing is written); applying
+ * writes every row or none. Errors are shown in the import dialog, not toasted.
+ */
+export const useImportCatalogue = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rows, dryRun }: { rows: CatalogueImportRow[]; dryRun: boolean }) =>
+      api
+        .post('/api/v1/admin/catalogue-items/import', { rows }, { params: { dryRun: String(dryRun) } })
+        .then((r) => r.data.data as CatalogueImportReport),
+    onSuccess: (report) => {
+      if (report.applied) qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
     },
   });
 };

@@ -1,15 +1,15 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Ban, MapPin, Tags } from 'lucide-react';
+import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { NIGERIAN_STATES, getCurrencySymbol } from '@luvngift/shared';
+import { NIGERIAN_STATES, getCurrencySymbol, type NigerianState } from '@luvngift/shared';
 import {
-  useAdminCatalogueItems,
+  useAllCatalogueItems,
   useCreateCatalogueItem,
   useUpdateCatalogueItem,
   useDeleteCatalogueItem,
@@ -17,7 +17,9 @@ import {
   type CatalogueItemInput,
 } from '@/hooks/use-admin';
 import { CategoryManager } from './category-manager';
+import { ImportDialog } from './import-dialog';
 import { catalogueItemFormSchema, fieldErrors } from '@/lib/admin-schemas';
+import { canonicalState } from '@/lib/catalogue-sheet';
 
 /**
  * The form's state: the request body, plus the currency an older item was
@@ -26,7 +28,7 @@ import { catalogueItemFormSchema, fieldErrors } from '@/lib/admin-schemas';
  */
 type ItemForm = CatalogueItemInput & { currency?: string };
 
-interface CatalogueItem extends Omit<ItemForm, 'categoryId'> {
+interface CatalogueItem extends Omit<ItemForm, 'categoryId' | 'availableStates'> {
   id: string;
   category: string;
   /** Null for an item saved before categories were managed: it must be re-filed. */
@@ -56,12 +58,14 @@ const EMPTY: ItemForm = {
 };
 
 export default function AdminCataloguePage() {
-  const { data, isLoading } = useAdminCatalogueItems();
+  // Every item, not just the first page: an import can add hundreds at once.
+  const { data, isLoading } = useAllCatalogueItems();
   const createItem = useCreateCatalogueItem();
   const updateItem = useUpdateCatalogueItem();
   const deleteItem = useDeleteCatalogueItem();
   const { data: categories = [] } = useAdminItemCategories();
   const [managing, setManaging] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
   const [open, setOpen] = useState(false);
@@ -69,8 +73,13 @@ export default function AdminCataloguePage() {
   // Price is entered in major units; the API stores the smallest unit.
   const [priceMajor, setPriceMajor] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // State names saved before the form checked them (e.g. "lagos" typed by hand).
+  const [unknownStates, setUnknownStates] = useState<string[]>([]);
 
-  const items: CatalogueItem[] = data?.data ?? [];
+  const items: CatalogueItem[] = useMemo(
+    () => (data ?? []).map((i) => ({ ...i, description: i.description ?? undefined })),
+    [data],
+  );
 
   // Grouped in aisle order. Unfiled items come first: they need attention.
   const groups = useMemo(() => {
@@ -94,10 +103,14 @@ export default function AdminCataloguePage() {
     setForm(EMPTY);
     setPriceMajor('');
     setErrors({});
+    setUnknownStates([]);
     setOpen(true);
   };
 
   const openEdit = (item: CatalogueItem) => {
+    const saved = item.availableStates ?? [];
+    const known = saved.map(canonicalState).filter((s): s is NigerianState => s !== null);
+    setUnknownStates(saved.filter((s) => !canonicalState(s)));
     setEditing(item);
     setForm({
       name: item.name,
@@ -107,7 +120,7 @@ export default function AdminCataloguePage() {
       categoryId: item.categoryId ?? '',
       stock: item.stock ?? 0,
       isActive: item.isActive,
-      availableStates: item.availableStates ?? [],
+      availableStates: [...new Set(known)],
     });
     // A legacy cost is in another currency. Pre-filling it would let one click
     // save CA$12 as ₦12, so the field starts empty and must be entered in naira.
@@ -116,7 +129,7 @@ export default function AdminCataloguePage() {
     setOpen(true);
   };
 
-  const toggleState = (state: string) => {
+  const toggleState = (state: NigerianState) => {
     const current = form.availableStates ?? [];
     setForm({
       ...form,
@@ -179,6 +192,9 @@ export default function AdminCataloguePage() {
           <Button variant="outline" onClick={() => setManaging(true)}>
             <Tags className="h-4 w-4 mr-1" /> Categories
           </Button>
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            <FileSpreadsheet className="h-4 w-4 mr-1" /> Import from Excel
+          </Button>
           <Button onClick={openNew}>
             <Plus className="h-4 w-4 mr-1" /> Add item
           </Button>
@@ -186,6 +202,12 @@ export default function AdminCataloguePage() {
       </div>
 
       <CategoryManager open={managing} onOpenChange={setManaging} />
+      <ImportDialog
+        open={importing}
+        onOpenChange={setImporting}
+        categoryNames={categories.map((c) => c.name)}
+        items={items}
+      />
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
@@ -196,9 +218,14 @@ export default function AdminCataloguePage() {
             Subscribers can&apos;t build a box until you add some. Start with a few staples —
             rice, oil, tomatoes.
           </p>
-          <Button onClick={openNew} className="mt-4">
-            <Plus className="h-4 w-4 mr-1" /> Add the first item
-          </Button>
+          <div className="mt-4 flex justify-center gap-2 flex-wrap">
+            <Button onClick={openNew}>
+              <Plus className="h-4 w-4 mr-1" /> Add the first item
+            </Button>
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <FileSpreadsheet className="h-4 w-4 mr-1" /> Import from Excel
+            </Button>
+          </div>
         </div>
       ) : (
         groups.map(({ key, label, items: catItems }) => (
@@ -385,6 +412,12 @@ export default function AdminCataloguePage() {
                   </Button>
                 </div>
               </div>
+              {unknownStates.length > 0 && (
+                <p className="text-xs text-red-700 mb-2">
+                  Saved with state names we don&apos;t recognise: {unknownStates.join(', ')}. They
+                  are dropped when you save, so tick the states this item is really available in.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground mb-2">
                 {(form.availableStates?.length ?? 0) === 0
                   ? 'No states selected — this item is offered nationwide.'
