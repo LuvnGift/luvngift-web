@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { formatMoney, type Bundle, type EditableItem, type EditedBundleLine } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { AddCatalogueItems, CatalogueLineList } from '@/components/catalogue/item-picker';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useBundleEditCatalogue, useBundleQuote } from '@/hooks/use-bundles';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
-import { addOne, isUnedited, linesOf, maxFor, setQuantity } from '@/lib/bundle-edit';
+import { addOne, isUnedited, linesOf, maxFor } from '@/lib/bundle-edit';
 
 /** How long typing or clicking settles before the price is asked again. */
 const QUOTE_DEBOUNCE_MS = 400;
-/** Items listed under the search box at once. */
-const MATCHES_SHOWN = 12;
 
 interface Props {
   bundle: Bundle;
@@ -73,17 +71,18 @@ export function BundleEditor({ bundle, value, open, onOpenChange, onApply }: Pro
           </DialogDescription>
         </DialogHeader>
 
-        <LineList
+        <CatalogueLineList
           lines={draft}
           names={names}
           max={max}
           onChange={setDraft}
+          emptyText="Nothing in the bundle yet. Add something below."
         />
 
         {catalogue.isLoading ? (
           <div className="flex justify-center py-4"><Spinner /></div>
         ) : (
-          <AddItems
+          <AddCatalogueItems
             items={catalogue.data?.items ?? []}
             lines={draft}
             onAdd={(id) => setDraft((d) => addOne(d, id, max(id)))}
@@ -116,99 +115,6 @@ function lineNames(bundle: Bundle, catalogue: EditableItem[]) {
   for (const i of catalogue) names.set(i.id, { name: i.name, description: i.description });
   for (const i of bundle.items) if (i.customItemId) names.set(i.customItemId, i);
   return names;
-}
-
-function LineList({
-  lines,
-  names,
-  max,
-  onChange,
-}: {
-  lines: EditedBundleLine[];
-  names: Map<string, { name: string; description?: string | null }>;
-  max: (id: string) => number;
-  onChange: (next: EditedBundleLine[]) => void;
-}) {
-  if (!lines.length) {
-    return <p className="rounded-md border p-3 text-sm text-muted-foreground">Nothing in the bundle yet. Add something below.</p>;
-  }
-  return (
-    <ul className="divide-y rounded-md border">
-      {lines.map((line) => {
-        const text = names.get(line.customItemId);
-        const label = text?.name ?? 'Item';
-        return (
-          <li key={line.customItemId} className="flex items-center gap-2 px-3 py-2 text-sm">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate">{label}</span>
-              {text?.description && <span className="block truncate text-xs text-muted-foreground">{text.description}</span>}
-            </span>
-            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`One fewer ${label}`}
-              onClick={() => onChange(setQuantity(lines, line.customItemId, line.quantity - 1, max(line.customItemId)))}>
-              <Minus className="h-3.5 w-3.5" />
-            </Button>
-            <span className="w-6 text-center tabular-nums">{line.quantity}</span>
-            <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`One more ${label}`}
-              disabled={line.quantity >= max(line.customItemId)}
-              onClick={() => onChange(setQuantity(lines, line.customItemId, line.quantity + 1, max(line.customItemId)))}>
-              <Plus className="h-3.5 w-3.5" />
-            </Button>
-            <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground" aria-label={`Remove ${label}`}
-              onClick={() => onChange(setQuantity(lines, line.customItemId, 0, 1))}>
-              <X className="h-3.5 w-3.5" />
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Search or browse by aisle; items already in the bundle are left out. */
-function AddItems({ items, lines, onAdd }: { items: EditableItem[]; lines: EditedBundleLine[]; onAdd: (id: string) => void }) {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
-  const categories = useMemo(() => [...new Set(items.map((i) => i.category))], [items]);
-  const inBundle = new Set(lines.map((l) => l.customItemId));
-  const q = query.trim().toLowerCase();
-  const matches = items
-    .filter((i) => !inBundle.has(i.id))
-    .filter((i) => (!category || i.category === category) && (!q || `${i.name} ${i.category}`.toLowerCase().includes(q)));
-
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium">Add items</p>
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Search our catalogue" value={query}
-            onChange={(e) => setQuery(e.target.value)} aria-label="Search items to add" />
-        </div>
-        <select className="rounded-md border bg-background px-2 text-sm" value={category}
-          onChange={(e) => setCategory(e.target.value)} aria-label="Filter by aisle">
-          <option value="">All aisles</option>
-          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </div>
-      {(q || category) && (
-        <ul className="divide-y rounded-md border text-sm">
-          {matches.length === 0 && <li className="px-3 py-2 text-muted-foreground">Nothing matches.</li>}
-          {matches.slice(0, MATCHES_SHOWN).map((item) => (
-            <li key={item.id} className="flex items-center gap-2 px-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{item.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {item.category}
-                  {item.availableStates.length > 0 && ` · only in ${item.availableStates.join(', ')}`}
-                </span>
-              </span>
-              <Button type="button" size="sm" variant="outline" onClick={() => onAdd(item.id)}>Add</Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 function PriceFooter({
