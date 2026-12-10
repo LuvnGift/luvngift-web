@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet } from 'lucide-react';
+import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { NIGERIAN_STATES, getCurrencySymbol, type NigerianState } from '@luvngift/shared';
+import { NIGERIAN_STATES, getCurrencySymbol, multipleUnitsWarning, type NigerianState } from '@luvngift/shared';
 import {
   useAllCatalogueItems,
   useCreateCatalogueItem,
@@ -176,6 +176,8 @@ export default function AdminCataloguePage() {
   };
 
   const saving = createItem.isPending || updateItem.isPending;
+  // A warning, not a block: some real units are multi-packs.
+  const unitsWarning = multipleUnitsWarning(form.name, form.description);
 
   return (
     <div className="space-y-6">
@@ -349,6 +351,12 @@ export default function AdminCataloguePage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               error={errors.description}
             />
+            {unitsWarning && (
+              <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 flex gap-1.5 -mt-2">
+                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                {unitsWarning}
+              </p>
+            )}
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1">
