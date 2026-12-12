@@ -1461,6 +1461,25 @@ export const useUpdateCatalogueItem = () => {
   });
 };
 
+/** Hides an item from new boxes and bundles; history keeps it. Reversible from Edit. */
+export const useDeactivateCatalogueItem = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.patch(`/api/v1/admin/catalogue-items/${id}`, { isActive: false }).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
+      toast.success('Item deactivated');
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to deactivate item'),
+  });
+};
+
+/**
+ * Removes an item for good. The API refuses (409 ITEM_IN_USE, saying where it
+ * is used) unless nothing has ever used it; its message is shown as is.
+ */
 export const useDeleteCatalogueItem = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -1468,8 +1487,10 @@ export const useDeleteCatalogueItem = () => {
       api.delete(`/api/v1/admin/catalogue-items/${id}`).then((r) => r.data.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
-      toast.success('Item deactivated');
+      toast.success('Item deleted');
     },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to delete item', { duration: 8000 }),
   });
 };
 

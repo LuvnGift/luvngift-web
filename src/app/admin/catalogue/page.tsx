@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Ban, MapPin, Tags, FileSpreadsheet, AlertTriangle, Search } from 'lucide-react';
+import { Plus, Pencil, Ban, Trash2, MapPin, Tags, FileSpreadsheet, AlertTriangle, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import {
   useAllCatalogueItems,
   useCreateCatalogueItem,
   useUpdateCatalogueItem,
+  useDeactivateCatalogueItem,
   useDeleteCatalogueItem,
   useAdminItemCategories,
   type CatalogueItemInput,
@@ -63,6 +64,7 @@ export default function AdminCataloguePage() {
   const { data, isLoading } = useAllCatalogueItems();
   const createItem = useCreateCatalogueItem();
   const updateItem = useUpdateCatalogueItem();
+  const deactivateItem = useDeactivateCatalogueItem();
   const deleteItem = useDeleteCatalogueItem();
   const { data: categories = [] } = useAdminItemCategories();
   const [managing, setManaging] = useState(false);
@@ -189,6 +191,16 @@ export default function AdminCataloguePage() {
     if (
       !confirm(
         `Deactivate "${item.name}"? Subscribers can no longer pick it. Existing deliveries that include it are unaffected.`,
+      )
+    )
+      return;
+    deactivateItem.mutate(item.id);
+  };
+
+  const handleDelete = (item: CatalogueItem) => {
+    if (
+      !confirm(
+        `Delete "${item.name}" for good? This can't be undone. Only an item that was never used on a bundle, order or subscription can be deleted; anything else, deactivate instead.`,
       )
     )
       return;
@@ -343,6 +355,17 @@ export default function AdminCataloguePage() {
                         <Ban className="h-3.5 w-3.5" />
                       </Button>
                     )}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 text-muted-foreground hover:text-red-600"
+                      onClick={() => handleDelete(item)}
+                      disabled={deleteItem.isPending}
+                      aria-label={`Delete ${item.name}`}
+                      title="Delete for good (only if never used)"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </li>
               ))}
