@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BundleItem } from '@luvngift/shared';
-import { addOne, isUnedited, linesOf, loadEdit, maxFor, saveEdit, setQuantity } from './bundle-edit';
+import { addOne, editForOrder, isUnedited, linesOf, loadEdit, maxFor, saveEdit, setQuantity } from './bundle-edit';
 import { PENDING_CHECKOUT_MAX_AGE_MS } from './pending-checkout';
 
 function memoryStorage() {
@@ -63,5 +63,29 @@ describe('keeping an edit across sign-in', () => {
     expect(loadEdit('b1')).toBeNull();
     localStorage.setItem('luvngift.bundleEdit.b1', '{not json');
     expect(loadEdit('b1')).toBeNull();
+  });
+});
+
+describe('editForOrder', () => {
+  const LINES = [{ customItemId: RICE, quantity: 1 }];
+
+  it('adds nothing for the published bundle', () => {
+    expect(editForOrder(null, undefined, false)).toEqual({ ok: true, fields: {} });
+  });
+
+  it('sends the edit with the price the customer was shown', () => {
+    expect(editForOrder(LINES, { usdCents: 4200, belowMinimum: false }, false)).toEqual({
+      ok: true,
+      fields: { items: LINES, expectedBundlePrice: 4200 },
+    });
+  });
+
+  it('never falls back to the original bundle while an edit has no price', () => {
+    expect(editForOrder(LINES, undefined, false)).toMatchObject({ ok: false, message: expect.stringContaining('loading') });
+    expect(editForOrder(LINES, undefined, true)).toMatchObject({ ok: false, message: expect.stringContaining("couldn't price") });
+  });
+
+  it('refuses an edit below the minimum', () => {
+    expect(editForOrder(LINES, { usdCents: 100, belowMinimum: true }, false)).toMatchObject({ ok: false });
   });
 });

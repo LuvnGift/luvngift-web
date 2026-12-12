@@ -52,3 +52,34 @@ export function loadEdit(bundleId: string, now = Date.now()): EditedBundleLine[]
     return null;
   }
 }
+
+/** What a customised bundle adds to the order, or why it cannot be ordered yet. */
+export type EditForOrder =
+  | { ok: true; fields: { items?: EditedBundleLine[]; expectedBundlePrice?: number } }
+  | { ok: false; message: string };
+
+/**
+ * The order fields for the customer's edit. Never falls back to the published
+ * bundle while an edit is held: without a current price for THESE lines the
+ * order would be placed for the original bundle, which is not what they chose.
+ * `quote` must be the answer for `lines` (not a placeholder from earlier lines).
+ */
+export function editForOrder(
+  lines: EditedBundleLine[] | null,
+  quote: { usdCents: number; belowMinimum: boolean } | undefined,
+  quoteFailed: boolean,
+): EditForOrder {
+  if (!lines) return { ok: true, fields: {} };
+  if (!quote) {
+    return {
+      ok: false,
+      message: quoteFailed
+        ? "We couldn't price your customised bundle. Change it, or go back to the original."
+        : "Your bundle's price is still loading. Try again in a moment.",
+    };
+  }
+  if (quote.belowMinimum) {
+    return { ok: false, message: 'Your customised bundle is below the minimum. Add an item or two.' };
+  }
+  return { ok: true, fields: { items: lines, expectedBundlePrice: quote.usdCents } };
+}

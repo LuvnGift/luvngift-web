@@ -25,7 +25,7 @@ import {
 import { toast } from 'sonner';
 import type { Bundle, EditedBundleLine, Order as SharedOrder } from '@luvngift/shared';
 import { useBundleQuote } from '@/hooks/use-bundles';
-import { loadEdit, saveEdit } from '@/lib/bundle-edit';
+import { editForOrder, loadEdit, saveEdit } from '@/lib/bundle-edit';
 import { BundleEditor } from './bundle-editor';
 import { usePoints } from '@/hooks/use-subscriptions';
 import { useAuthStore } from '@/store/auth.store';
@@ -166,12 +166,24 @@ function CheckoutPanel({ bundle }: Props) {
         targetOrder = await updateOrder({ orderId: order.id, ...payload });
         setOrder(targetOrder);
       } else {
+        // A customised bundle needs its current price. Without one the order
+        // would go through as the ORIGINAL bundle (e.g. checkout reopened
+        // after sign-in before the price loaded), which they did not choose.
+        const editFields = editForOrder(
+          edit.lines,
+          edit.quote.isPlaceholderData ? undefined : edit.quote.data,
+          edit.quote.isError,
+        );
+        if (!editFields.ok) {
+          toast.error(editFields.message);
+          return;
+        }
         // Points are checked when the order is created and spent when it is paid.
         // The API takes off no more than the order allows, so the whole balance is offered.
         targetOrder = await createOrder({
           bundleId: bundle.id,
           // A customised bundle goes with the price the buyer was shown; the API refuses it if that moved.
-          ...(edit.lines && edit.quote.data ? { items: edit.lines, expectedBundlePrice: edit.quote.data.usdCents } : {}),
+          ...editFields.fields,
           ...payload,
           ...(usePointsOnOrder && canUsePoints ? { redeemPoints: points!.balance } : {}),
         } as Parameters<typeof createOrder>[0]);
@@ -193,7 +205,14 @@ function CheckoutPanel({ bundle }: Props) {
         }
       }
       // The price of a customised bundle moved: show the new one before they try again.
-      if (err?.response?.status === 409) edit.quote.refetch();
+      if (err?.response?.data?.error?.code === 'PRICE_CHANGED') {
+        const { data: fresh } = await edit.quote.refetch();
+        if (fresh && ready) {
+          toast.info(
+            `Your bundle is now ${formatCurrency(convert(fresh.usdCents), currency as any)}. Press Continue to order it at this price.`,
+          );
+        }
+      }
       // Anything else is reported by the hooks.
     }
   };
@@ -201,15 +220,23 @@ function CheckoutPanel({ bundle }: Props) {
   const usdPrice = edit.lines ? edit.quote.data?.usdCents : bundle.price;
   const displayPrice = ready && usdPrice !== undefined ? formatCurrency(convert(usdPrice), currency as any) : null;
   const editBlocks = !!edit.lines && (!edit.quote.data || edit.quote.isFetching || edit.quote.data.belowMinimum);
+  // Why the customised price could not be worked out (an item withdrawn, editing switched off).
+  const quoteError = edit.lines && edit.quote.isError
+    ? ((edit.quote.error as any)?.response?.data?.error?.message as string | undefined)
+      ?? "We couldn't price your customised bundle."
+    : null;
 
   return (
     <div className="rounded-lg border p-5">
       <div className="flex items-baseline justify-between mb-4">
         {displayPrice
           ? <span className="text-3xl font-bold">{displayPrice}</span>
-          : <span className="h-9 w-28 animate-pulse rounded bg-muted inline-block" />}
+          : quoteError
+            ? <span className="text-3xl font-bold text-muted-foreground">—</span>
+            : <span className="h-9 w-28 animate-pulse rounded bg-muted inline-block" />}
         <Badge variant="secondary">{ready ? currency : '...'}</Badge>
       </div>
+      {quoteError && <p className="-mt-2 mb-2 text-xs text-destructive">{quoteError}</p>}
       {edit.lines && (
         <p className="-mt-2 mb-3 text-xs text-muted-foreground">
           Customised ({edit.lines.length} {edit.lines.length === 1 ? 'item' : 'items'}).{' '}
@@ -267,6 +294,15 @@ function CheckoutPanel({ bundle }: Props) {
           {/* Step 1 — Recipient details */}
           {checkoutStep === 'recipient' && (
             <form onSubmit={handleSubmit(handleRecipientSubmit)} className="space-y-4">
+              {/* The price they are ordering at, before they press Continue: it can
+                  move (the API refuses a stale one and this line updates). */}
+              {edit.lines && (
+                <div className="flex items-baseline justify-between rounded-md bg-muted/50 px-3 py-2 text-sm">
+                  <span>Your customised bundle</span>
+                  <span className="font-semibold">{displayPrice ?? (quoteError ? '—' : '…')}</span>
+                </div>
+              )}
+              {quoteError && <p className="text-xs text-destructive">{quoteError}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <FloatingInput
                   id="firstName"

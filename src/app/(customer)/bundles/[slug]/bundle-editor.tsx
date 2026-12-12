@@ -53,7 +53,11 @@ export function BundleEditor({ bundle, value, open, onOpenChange, onApply }: Pro
 
   const names = useMemo(() => lineNames(bundle, catalogue.data?.items ?? []), [bundle, catalogue.data]);
   const max = (id: string) => maxFor(bundle.items, id, maxQuantity);
-  const canApply = draft.length > 0 && !pending && !!quote.data && !quote.data.belowMinimum && !quote.isError;
+  // Going back to the original needs no quote: it sells at its published price
+  // even when one of its items can no longer be added to a customised bundle.
+  const canApply = draft.length > 0 && (
+    unedited || (!pending && !!quote.data && !quote.data.belowMinimum && !quote.isError)
+  );
 
   const apply = () => {
     onApply(unedited ? null : draft);
