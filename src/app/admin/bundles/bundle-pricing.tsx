@@ -193,7 +193,7 @@ export function BundlePricingDialog({
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !publish.isPending) onClose(); }}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Price {bundle.name}</DialogTitle>
           <DialogDescription>
