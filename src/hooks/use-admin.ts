@@ -795,6 +795,22 @@ export const useAttachDeliveryProof = () => {
   });
 };
 
+/** Emails the buyer the review request now (once per order; the API enforces it). */
+export const useAskForReview = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) =>
+      api.post(`/api/v1/admin/orders/${orderId}/review-request`).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      toast.success('Review request sent to the customer');
+    },
+    // The API names why it was refused (already asked, already reviewed, ...).
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to send the review request'),
+  });
+};
+
 export interface SubstitutionRecord {
   orderItemId: string;
   deliveredName?: string;
