@@ -2,15 +2,15 @@
 
 /**
  * The fulfilment-partner parts of the order link: mark the goods bought, the
- * recipient's handover code, purchase receipts, and what this partner is paid.
+ * recipient's handover code, and what this partner is paid. (Purchase receipts
+ * were removed 2026-12-15, pending a redesign of the receipt model.)
  * Built for a phone at a doorway, like the rest of the page.
  */
 
 import { useState } from 'react';
-import { Banknote, CheckCircle2, KeyRound, Loader2, Receipt, ShoppingBag } from 'lucide-react';
+import { Banknote, CheckCircle2, KeyRound, Loader2, ShoppingBag } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { FloatingInput } from '@/components/ui/floating-field';
 
 export interface PartnerPayLine {
@@ -28,7 +28,6 @@ export interface PartnerState {
   requireRecipientConfirmation: boolean;
   canConfirmRecipient: boolean;
   yourPay: PartnerPayLine[];
-  receipts: { id: string; amountNgn: number; status: 'SUBMITTED' | 'APPROVED' | 'REJECTED'; createdAt: string }[];
 }
 
 const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;
@@ -158,58 +157,6 @@ export function RecipientCode({ token, state, onDone }: { token: string; state: 
       )}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       <p className="mt-3 text-xs text-muted-foreground">No text arriving? Contact Luvngift: we can confirm with the recipient by phone.</p>
-    </Card>
-  );
-}
-
-export function Receipts({ token, state, onDone }: { token: string; state: PartnerState; onDone: () => Promise<void> }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [amount, setAmount] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (!state.yourPay.length && !state.receipts.length) return null;
-
-  const upload = async () => {
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append('receipt', file);
-      form.append('amountNaira', amount);
-      await api.post(`/api/v1/vendor-portal/orders/${token}/receipts`, form, { timeout: 90_000 });
-      setFile(null);
-      setAmount('');
-      await onDone();
-    } catch (err) {
-      setError(errorMessage(err, 'The receipt did not upload. Please try again.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Card icon={<Receipt className="h-4 w-4" />} title="Receipts">
-      <p className="mb-3 text-sm text-muted-foreground">
-        Upload a photo of your receipts so we have a record of what was bought. They do not change what you are paid.
-      </p>
-      {state.receipts.map((r) => (
-        <p key={r.id} className="text-sm">{naira(r.amountNgn)} · {r.status === 'SUBMITTED' ? 'waiting for review' : r.status.toLowerCase()}</p>
-      ))}
-      <div className="mt-3 space-y-2">
-        <Input type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <FloatingInput
-          id="receipt-amount"
-          label="Receipt total in naira"
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-        <Button className="h-12 w-full" disabled={busy || !file || !(Number(amount) > 0)} onClick={() => void upload()}>
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Upload receipt'}
-        </Button>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-      </div>
     </Card>
   );
 }

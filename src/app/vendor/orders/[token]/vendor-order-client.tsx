@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { shortId } from '@luvngift/shared';
+import { shortId, type PartnerProofSource } from '@luvngift/shared';
 import {
   Camera,
   CheckCircle2,
+  Images,
   Loader2,
   MapPin,
   Package,
@@ -17,7 +18,7 @@ import {
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { FloatingTextarea } from '@/components/ui/floating-field';
-import { RecipientCode, Receipts, SourcedButton, YourPay, type PartnerState } from './partner-actions';
+import { RecipientCode, SourcedButton, YourPay, type PartnerState } from './partner-actions';
 
 /**
  * A vendor's single-order view, built for a phone on a Nigerian mobile network.
@@ -115,7 +116,10 @@ export function VendorOrderClient({ token }: { token: string }) {
   const [note, setNote] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  /** Which button the photo came through. Admin sees it; the partner and buyer never do. */
+  const [photoSource, setPhotoSource] = useState<PartnerProofSource | null>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -152,11 +156,14 @@ export function VendorOrderClient({ token }: { token: string }) {
     }
   }
 
-  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>, source: PartnerProofSource) {
     const file = e.target.files?.[0];
+    // Cleared so picking the same file again still fires onChange.
+    e.target.value = '';
     if (!file) return;
     const blob = await compress(file);
     setPhoto(blob);
+    setPhotoSource(source);
     if (preview) URL.revokeObjectURL(preview);
     setPreview(URL.createObjectURL(blob));
   }
@@ -169,6 +176,7 @@ export function VendorOrderClient({ token }: { token: string }) {
       const form = new FormData();
       form.append('photo', photo, 'delivery.jpg');
       if (note.trim()) form.append('note', note.trim());
+      if (photoSource) form.append('source', photoSource);
       await api.post(`/api/v1/vendor-portal/orders/${token}/delivery-proof`, form, {
         // A photo on a Nigerian mobile network needs longer than the 20s default.
         timeout: 90_000,
@@ -345,26 +353,47 @@ export function VendorOrderClient({ token }: { token: string }) {
             </div>
           )}
 
-          {/* `capture` opens the camera directly instead of the file browser. */}
+          {/* `capture` opens the camera directly; the second input, without it,
+              opens the phone's gallery / file picker. Which one was used is
+              sent with the photo for admin to see. */}
           <input
-            ref={fileInput}
+            ref={cameraInput}
             type="file"
             accept="image/*"
             capture="environment"
             className="hidden"
-            onChange={(e) => void pickPhoto(e)}
+            onChange={(e) => void pickPhoto(e, 'CAMERA')}
+          />
+          <input
+            ref={galleryInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void pickPhoto(e, 'GALLERY')}
           />
 
-          <Button
-            variant="outline"
-            size="lg"
-            className="h-14 w-full text-base"
-            disabled={busy}
-            onClick={() => fileInput.current?.click()}
-          >
-            <Camera className="h-5 w-5" />
-            <span className="ml-2">{photo ? 'Take a different photo' : 'Take photo'}</span>
-          </Button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-14 w-full text-base"
+              disabled={busy}
+              onClick={() => cameraInput.current?.click()}
+            >
+              <Camera className="h-5 w-5" />
+              <span className="ml-2">{photo ? 'Take a different photo' : 'Take photo'}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-14 w-full text-base"
+              disabled={busy}
+              onClick={() => galleryInput.current?.click()}
+            >
+              <Images className="h-5 w-5" />
+              <span className="ml-2">Choose from gallery</span>
+            </Button>
+          </div>
 
           {photo && (
             <>
@@ -397,7 +426,6 @@ export function VendorOrderClient({ token }: { token: string }) {
         </Section>
       )}
 
-      <Receipts token={token} state={order} onDone={load} />
       <YourPay state={order} />
     </Shell>
   );
