@@ -1,23 +1,27 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Ban, MapPin, Tags } from 'lucide-react';
+import { Plus, Pencil, Ban, Trash2, MapPin, Tags, FileSpreadsheet, AlertTriangle, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { NIGERIAN_STATES, getCurrencySymbol } from '@luvngift/shared';
+import { NIGERIAN_STATES, getCurrencySymbol, multipleUnitsWarning, type NigerianState } from '@luvngift/shared';
 import {
-  useAdminCatalogueItems,
+  useAllCatalogueItems,
   useCreateCatalogueItem,
   useUpdateCatalogueItem,
+  useDeactivateCatalogueItem,
   useDeleteCatalogueItem,
   useAdminItemCategories,
   type CatalogueItemInput,
 } from '@/hooks/use-admin';
 import { CategoryManager } from './category-manager';
+import { ImportDialog } from './import-dialog';
 import { catalogueItemFormSchema, fieldErrors } from '@/lib/admin-schemas';
+import { canonicalState } from '@/lib/catalogue-sheet';
 
 /**
  * The form's state: the request body, plus the currency an older item was
@@ -26,7 +30,7 @@ import { catalogueItemFormSchema, fieldErrors } from '@/lib/admin-schemas';
  */
 type ItemForm = CatalogueItemInput & { currency?: string };
 
-interface CatalogueItem extends Omit<ItemForm, 'categoryId'> {
+interface CatalogueItem extends Omit<ItemForm, 'categoryId' | 'availableStates'> {
   id: string;
   category: string;
   /** Null for an item saved before categories were managed: it must be re-filed. */
@@ -56,12 +60,16 @@ const EMPTY: ItemForm = {
 };
 
 export default function AdminCataloguePage() {
-  const { data, isLoading } = useAdminCatalogueItems();
+  // Every item, not just the first page: an import can add hundreds at once.
+  const { data, isLoading } = useAllCatalogueItems();
   const createItem = useCreateCatalogueItem();
   const updateItem = useUpdateCatalogueItem();
+  const deactivateItem = useDeactivateCatalogueItem();
   const deleteItem = useDeleteCatalogueItem();
   const { data: categories = [] } = useAdminItemCategories();
   const [managing, setManaging] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [search, setSearch] = useState('');
 
   const [editing, setEditing] = useState<CatalogueItem | null>(null);
   const [open, setOpen] = useState(false);
@@ -69,8 +77,13 @@ export default function AdminCataloguePage() {
   // Price is entered in major units; the API stores the smallest unit.
   const [priceMajor, setPriceMajor] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // State names saved before the form checked them (e.g. "lagos" typed by hand).
+  const [unknownStates, setUnknownStates] = useState<string[]>([]);
 
-  const items: CatalogueItem[] = data?.data ?? [];
+  const items: CatalogueItem[] = useMemo(
+    () => (data ?? []).map((i) => ({ ...i, description: i.description ?? undefined })),
+    [data],
+  );
 
   // Grouped in aisle order. Unfiled items come first: they need attention.
   const groups = useMemo(() => {
@@ -89,15 +102,37 @@ export default function AdminCataloguePage() {
     return ordered;
   }, [items, categories]);
 
+  // Client-side: every item is already loaded. Matches name, description,
+  // aisle or state, so "rice", "tubers" and "lagos" all work.
+  const query = search.trim().toLowerCase();
+  const visibleGroups = useMemo(() => {
+    if (!query) return groups;
+    return groups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((item) =>
+          [item.name, item.description ?? '', g.label, ...(item.availableStates ?? [])].some((t) =>
+            t.toLowerCase().includes(query),
+          ),
+        ),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [groups, query]);
+  const matchCount = visibleGroups.reduce((n, g) => n + g.items.length, 0);
+
   const openNew = () => {
     setEditing(null);
     setForm(EMPTY);
     setPriceMajor('');
     setErrors({});
+    setUnknownStates([]);
     setOpen(true);
   };
 
   const openEdit = (item: CatalogueItem) => {
+    const saved = item.availableStates ?? [];
+    const known = saved.map(canonicalState).filter((s): s is NigerianState => s !== null);
+    setUnknownStates(saved.filter((s) => !canonicalState(s)));
     setEditing(item);
     setForm({
       name: item.name,
@@ -107,7 +142,7 @@ export default function AdminCataloguePage() {
       categoryId: item.categoryId ?? '',
       stock: item.stock ?? 0,
       isActive: item.isActive,
-      availableStates: item.availableStates ?? [],
+      availableStates: [...new Set(known)],
     });
     // A legacy cost is in another currency. Pre-filling it would let one click
     // save CA$12 as ₦12, so the field starts empty and must be entered in naira.
@@ -116,7 +151,7 @@ export default function AdminCataloguePage() {
     setOpen(true);
   };
 
-  const toggleState = (state: string) => {
+  const toggleState = (state: NigerianState) => {
     const current = form.availableStates ?? [];
     setForm({
       ...form,
@@ -159,10 +194,22 @@ export default function AdminCataloguePage() {
       )
     )
       return;
+    deactivateItem.mutate(item.id);
+  };
+
+  const handleDelete = (item: CatalogueItem) => {
+    if (
+      !confirm(
+        `Delete "${item.name}" for good? This can't be undone. Only an item that was never used on a bundle, order or subscription can be deleted; anything else, deactivate instead.`,
+      )
+    )
+      return;
     deleteItem.mutate(item.id);
   };
 
   const saving = createItem.isPending || updateItem.isPending;
+  // A warning, not a block: some real units are multi-packs.
+  const unitsWarning = multipleUnitsWarning(form.name, form.description);
 
   return (
     <div className="space-y-6">
@@ -179,6 +226,9 @@ export default function AdminCataloguePage() {
           <Button variant="outline" onClick={() => setManaging(true)}>
             <Tags className="h-4 w-4 mr-1" /> Categories
           </Button>
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            <FileSpreadsheet className="h-4 w-4 mr-1" /> Import from Excel
+          </Button>
           <Button onClick={openNew}>
             <Plus className="h-4 w-4 mr-1" /> Add item
           </Button>
@@ -186,6 +236,12 @@ export default function AdminCataloguePage() {
       </div>
 
       <CategoryManager open={managing} onOpenChange={setManaging} />
+      <ImportDialog
+        open={importing}
+        onOpenChange={setImporting}
+        categoryNames={categories.map((c) => c.name)}
+        items={items}
+      />
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
@@ -196,12 +252,40 @@ export default function AdminCataloguePage() {
             Subscribers can&apos;t build a box until you add some. Start with a few staples —
             rice, oil, tomatoes.
           </p>
-          <Button onClick={openNew} className="mt-4">
-            <Plus className="h-4 w-4 mr-1" /> Add the first item
-          </Button>
+          <div className="mt-4 flex justify-center gap-2 flex-wrap">
+            <Button onClick={openNew}>
+              <Plus className="h-4 w-4 mr-1" /> Add the first item
+            </Button>
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <FileSpreadsheet className="h-4 w-4 mr-1" /> Import from Excel
+            </Button>
+          </div>
         </div>
       ) : (
-        groups.map(({ key, label, items: catItems }) => (
+        <>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="relative w-full max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Search items, categories or states..."
+                aria-label="Search catalogue"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {query ? `${matchCount} of ${items.length} items` : `${items.length} items`}
+            </p>
+          </div>
+
+          {visibleGroups.length === 0 && (
+            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+              Nothing matches &ldquo;{search.trim()}&rdquo;.
+            </div>
+          )}
+
+        {visibleGroups.map(({ key, label, items: catItems }) => (
           <section key={key}>
             <h2
               className={`text-xs uppercase tracking-wide mb-2 ${key === UNFILED ? 'text-red-700 font-semibold' : 'text-muted-foreground'}`}
@@ -213,11 +297,11 @@ export default function AdminCataloguePage() {
                 </span>
               )}
             </h2>
-            <ul className="space-y-2">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {catItems.map((item) => (
                 <li
                   key={item.id}
-                  className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${
+                  className={`flex flex-col justify-between gap-2 rounded-lg border p-3 ${
                     item.isActive ? '' : 'opacity-60'
                   }`}
                 >
@@ -236,18 +320,22 @@ export default function AdminCataloguePage() {
                       )}
                     </p>
                     {item.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.description}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2" title={item.description}>
+                        {item.description}
+                      </p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 min-w-0">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
                       {(item.availableStates?.length ?? 0) === 0
                         ? 'Nationwide'
                         : `${item.availableStates.length} state${item.availableStates.length === 1 ? '' : 's'}: ${item.availableStates.slice(0, 4).join(', ')}${item.availableStates.length > 4 ? '…' : ''}`}
+                      </span>
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-medium">
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-medium mr-auto">
                       {getCurrencySymbol(item.currency ?? 'NGN')}
                       {isLegacy(item)
                         ? (item.price / 100).toFixed(2)
@@ -267,12 +355,24 @@ export default function AdminCataloguePage() {
                         <Ban className="h-3.5 w-3.5" />
                       </Button>
                     )}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 text-muted-foreground hover:text-red-600"
+                      onClick={() => handleDelete(item)}
+                      disabled={deleteItem.isPending}
+                      aria-label={`Delete ${item.name}`}
+                      title="Delete for good (only if never used)"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </li>
               ))}
             </ul>
           </section>
-        ))
+        ))}
+        </>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -322,6 +422,12 @@ export default function AdminCataloguePage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               error={errors.description}
             />
+            {unitsWarning && (
+              <p className="text-xs text-amber-800 bg-amber-50 rounded-md p-2 flex gap-1.5 -mt-2">
+                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                {unitsWarning}
+              </p>
+            )}
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -385,6 +491,12 @@ export default function AdminCataloguePage() {
                   </Button>
                 </div>
               </div>
+              {unknownStates.length > 0 && (
+                <p className="text-xs text-red-700 mb-2">
+                  Saved with state names we don&apos;t recognise: {unknownStates.join(', ')}. They
+                  are dropped when you save, so tick the states this item is really available in.
+                </p>
+              )}
               <p className="text-xs text-muted-foreground mb-2">
                 {(form.availableStates?.length ?? 0) === 0
                   ? 'No states selected — this item is offered nationwide.'

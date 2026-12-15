@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowDownUp, Search, X } from 'lucide-react';
+import { ArrowDownUp, PencilLine, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -40,15 +40,28 @@ export function OrderFilters({
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <SearchBox value={params.q} onSearch={(q) => onChange({ q, page: 1 })} />
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 self-start sm:self-auto"
-          onClick={() => onChange({ sort: params.sort === 'newest' ? 'oldest' : 'newest', page: 1 })}
-        >
-          <ArrowDownUp className="h-3.5 w-3.5" />
-          {params.sort === 'newest' ? 'Newest first' : 'Oldest first'}
-        </Button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          {/* Narrows the list and every tab count; the tabs still split by status. */}
+          <Button
+            variant={params.customised ? 'default' : 'outline'}
+            size="sm"
+            className="gap-1.5"
+            aria-pressed={params.customised}
+            onClick={() => onChange({ customised: !params.customised, page: 1 })}
+          >
+            <PencilLine className="h-3.5 w-3.5" />
+            Customised only
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => onChange({ sort: params.sort === 'newest' ? 'oldest' : 'newest', page: 1 })}
+          >
+            <ArrowDownUp className="h-3.5 w-3.5" />
+            {params.sort === 'newest' ? 'Newest first' : 'Oldest first'}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import type { OrderConversation } from '@luvngift/shared';
+import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
 import type { SubscriptionInterval as Interval } from '@luvngift/shared';
 import type { input } from 'zod';
-import type { BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
+import type { BundleEditRules, BundleLine, BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
 // The pricing responses are declared once, in @luvngift/shared, and the API
 // builds them from the same declarations.
 import type {
@@ -42,12 +43,14 @@ export interface AdminOrderList {
  * would only ever see the current page. Keeps the previous result on screen
  * while a new tab loads, so switching tabs doesn't flash a spinner.
  */
-export const useAdminOrders = ({ tab, q, sort, page }: OrderListParams, limit = 20) =>
+export const useAdminOrders = ({ tab, q, sort, page, customised }: OrderListParams, limit = 20) =>
   useQuery<AdminOrderList>({
-    queryKey: ['admin', 'orders', 'list', { tab, q, sort, page, limit }],
+    queryKey: ['admin', 'orders', 'list', { tab, q, sort, page, limit, customised }],
     queryFn: () =>
       api
-        .get('/api/v1/admin/orders', { params: { tab, q: q || undefined, sort, page, limit } })
+        .get('/api/v1/admin/orders', {
+          params: { tab, q: q || undefined, sort, page, limit, customised: customised ? 'true' : undefined },
+        })
         .then((r) => r.data.data),
     placeholderData: (prev) => prev,
   });
@@ -427,13 +430,12 @@ export const useCreateBundle = () => {
       occasionId: string;
       name: string;
       description: string;
-      /** The cost stack, in kobo; the price is derived from it. */
-      sourcingNgn: number;
+      /** The cost stack; the goods line is the catalogue cost of `items`, worked out by the API. */
       packagingNgn: number;
       platformPercent: number;
       estimatedDeliveryDays: number;
       images: string[];
-      items: { name: string; description?: string; quantity: number }[];
+      items: BundleLine[];
       seoBody?: string;
       faqs?: { question: string; answer: string }[];
     }) => api.post('/api/v1/admin/bundles', data).then((r) => r.data.data),
@@ -457,7 +459,7 @@ export const useUpdateBundle = () => {
       description?: string;
       estimatedDeliveryDays?: number;
       images?: string[];
-      items?: { name: string; description?: string; quantity: number }[];
+      items?: BundleLine[];
       isActive?: boolean;
       seoBody?: string;
       faqs?: { question: string; answer: string }[];
@@ -1399,9 +1401,13 @@ export const useAdminCatalogueItems = (page = 1, limit = 50) =>
 export interface AdminCatalogueItem {
   id: string;
   name: string;
+  description: string | null;
   category: string;
+  /** Null for an item saved before categories were managed: it must be re-filed. */
+  categoryId: string | null;
   price: number;
   currency: string;
+  stock: number;
   isActive: boolean;
   availableStates: string[];
 }
@@ -1455,6 +1461,25 @@ export const useUpdateCatalogueItem = () => {
   });
 };
 
+/** Hides an item from new boxes and bundles; history keeps it. Reversible from Edit. */
+export const useDeactivateCatalogueItem = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.patch(`/api/v1/admin/catalogue-items/${id}`, { isActive: false }).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
+      toast.success('Item deactivated');
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to deactivate item'),
+  });
+};
+
+/**
+ * Removes an item for good. The API refuses (409 ITEM_IN_USE, saying where it
+ * is used) unless nothing has ever used it; its message is shown as is.
+ */
 export const useDeleteCatalogueItem = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -1462,7 +1487,26 @@ export const useDeleteCatalogueItem = () => {
       api.delete(`/api/v1/admin/catalogue-items/${id}`).then((r) => r.data.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
-      toast.success('Item deactivated');
+      toast.success('Item deleted');
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to delete item', { duration: 8000 }),
+  });
+};
+
+/**
+ * A spreadsheet import. `dryRun` previews (nothing is written); applying
+ * writes every row or none. Errors are shown in the import dialog, not toasted.
+ */
+export const useImportCatalogue = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rows, dryRun }: { rows: CatalogueImportRow[]; dryRun: boolean }) =>
+      api
+        .post('/api/v1/admin/catalogue-items/import', { rows }, { params: { dryRun: String(dryRun) } })
+        .then((r) => r.data.data as CatalogueImportReport),
+    onSuccess: (report) => {
+      if (report.applied) qc.invalidateQueries({ queryKey: ['admin', 'catalogue-items'] });
     },
   });
 };
@@ -1649,6 +1693,26 @@ export const useUpdateSubscriptionRules = () => {
     },
     onError: (err: any) =>
       toast.error(err?.response?.data?.error?.message ?? 'Failed to update subscription rules'),
+  });
+};
+
+export const useBundleEditRules = () =>
+  useQuery<BundleEditRules & { defaults: BundleEditRules }>({
+    queryKey: ['admin', 'settings', 'bundle-edit-rules'],
+    queryFn: () => api.get('/api/v1/admin/settings/bundle-edit-rules').then((r) => r.data.data),
+  });
+
+export const useUpdateBundleEditRules = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: BundleEditRules) =>
+      api.put('/api/v1/admin/settings/bundle-edit-rules', data).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'settings', 'bundle-edit-rules'] });
+      toast.success('Bundle editing updated');
+    },
+    onError: (err: any) =>
+      toast.error(err?.response?.data?.error?.message ?? 'Failed to update bundle editing'),
   });
 };
 

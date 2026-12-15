@@ -32,6 +32,7 @@ import { PartnersSection } from './partners-section';
 import { useOrderFulfilment } from '@/hooks/use-partners';
 import { RefundSection } from './refund-section';
 import { CustomOrderSection, customOrderStatusBlock } from './custom-order-section';
+import { BundleEditSection, CustomisedBadge } from './bundle-edit-section';
 import { customOrderVendorBlock, isVendorAssignable, vendorAssignmentBlock, shortId, formatMoney } from '@luvngift/shared';
 
 /** The custom-order gate first (its wording is more specific), then the general one. */
@@ -138,6 +139,7 @@ function OrderDetailModal({ orderId, onClose }: { orderId: string; onClose: () =
                 {order.status}
               </span>
               <QuoteStageBadge quoteStatus={order.quoteStatus} />
+              <CustomisedBadge edit={order.bundleEdit} />
               {order.payment && (
                 <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${paymentColors[order.payment.status] ?? ''}`}>
                   Payment: {order.payment.status}
@@ -238,6 +240,9 @@ function OrderDetailModal({ orderId, onClose }: { orderId: string; onClose: () =
             )}
 
             <Separator />
+
+            {/* The customer changed the bundle at checkout: say what, above the items it produced. */}
+            {order.bundleEdit && <BundleEditSection edit={order.bundleEdit} />}
 
             {/* Items */}
             {order.items && order.items.length > 0 && (
@@ -837,8 +842,9 @@ function ReconcilePaymentsDialog() {
 }
 
 /** What an empty list means depends on the tab — "nothing to do" is good news. */
-function emptyMessage(tab: string, q: string): string {
+function emptyMessage(tab: string, q: string, customised: boolean): string {
   if (q) return `No orders match “${q}” in this tab.`;
+  if (customised) return 'No customised orders in this tab.';
   if (tab === 'needs-action') return 'Nothing needs your attention right now.';
   const label = ORDER_TABS.find((t) => t.id === tab)?.label ?? 'this tab';
   return `No orders in ${label}.`;
@@ -910,7 +916,7 @@ export default function AdminOrdersPage() {
                 {orders.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                      {emptyMessage(tab, q)}
+                      {emptyMessage(tab, q, listParams.customised)}
                     </td>
                   </tr>
                 ) : (
@@ -931,6 +937,7 @@ export default function AdminOrdersPage() {
                             {order.status}
                           </span>
                           <QuoteStageBadge quoteStatus={order.quoteStatus} />
+                          <CustomisedBadge edit={order.bundleEdit} />
                         </div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">

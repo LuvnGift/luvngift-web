@@ -6,6 +6,7 @@ import {
   CATALOGUE_ITEM_STATES_MAX,
   KOBO_MAX,
   MESSAGE_MAX,
+  NIGERIAN_STATES,
   OFFERED_INTERVALS,
   type OfferedInterval,
   PLAN_DESCRIPTION_MAX,
@@ -78,7 +79,9 @@ export const catalogueItemFormSchema = z.object({
   categoryId: z.string().min(1, 'Choose a category'),
   stock: optionalCount('Stock', 1_000_000),
   isActive: z.boolean(),
-  availableStates: z.array(z.string()).max(CATALOGUE_ITEM_STATES_MAX, `Select at most ${CATALOGUE_ITEM_STATES_MAX} states`),
+  availableStates: z
+    .array(z.enum(NIGERIAN_STATES))
+    .max(CATALOGUE_ITEM_STATES_MAX, `Select at most ${CATALOGUE_ITEM_STATES_MAX} states`),
 });
 
 export type CatalogueItemFormValues = z.infer<typeof catalogueItemFormSchema>;
@@ -165,6 +168,17 @@ export type BundlePricingFormValues = z.infer<typeof bundlePricingFormSchema>;
 /** Form values → the API's bundle pricing input. */
 export const toBundlePricingInput = (v: BundlePricingFormValues) => ({
   sourcingNgn: toKobo(v.sourcingMajor),
+  packagingNgn: toKobo(v.packagingMajor),
+  platformPercent: Number(v.platformPercent),
+});
+
+/**
+ * A new bundle's stack without the goods line: the goods cost is the catalogue
+ * cost of its items, worked out by the API (adminCreateBundleSchema).
+ */
+export const bundleStackFormSchema = bundlePricingFormSchema.omit({ sourcingMajor: true });
+
+export const toBundleStackInput = (v: Omit<BundlePricingFormValues, 'sourcingMajor'>) => ({
   packagingNgn: toKobo(v.packagingMajor),
   platformPercent: Number(v.platformPercent),
 });

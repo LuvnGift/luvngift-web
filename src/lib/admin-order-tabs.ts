@@ -27,6 +27,8 @@ export interface OrderListParams {
   q: string;
   sort: OrderSort;
   page: number;
+  /** Only orders where the customer customised the bundle. A filter across every tab. */
+  customised: boolean;
 }
 
 /** What ops sees first: the work waiting on them. */
@@ -43,6 +45,7 @@ export function parseOrderListParams(params: { get(name: string): string | null 
     q: (params.get('q') ?? '').slice(0, 100),
     sort: params.get('sort') === 'oldest' ? 'oldest' : 'newest',
     page: Number.isInteger(page) && page > 0 ? page : 1,
+    customised: params.get('customised') === 'true',
   };
 }
 
@@ -64,5 +67,6 @@ export function withOrderListParams(
   set('q', next.q, '');
   set('sort', next.sort, 'newest');
   set('page', next.page, 1);
+  set('customised', next.customised === undefined ? undefined : String(next.customised), 'false');
   return params.toString();
 }
