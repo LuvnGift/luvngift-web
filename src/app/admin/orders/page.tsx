@@ -31,6 +31,7 @@ import { VendorLinkSection } from './vendor-link-section';
 import { PartnersSection } from './partners-section';
 import { useOrderFulfilment } from '@/hooks/use-partners';
 import { RefundSection } from './refund-section';
+import { ReviewRequestSection } from './review-request-section';
 import { CustomOrderSection, customOrderStatusBlock } from './custom-order-section';
 import { BundleEditSection, CustomisedBadge } from './bundle-edit-section';
 import { customOrderVendorBlock, isVendorAssignable, vendorAssignmentBlock, shortId, formatMoney } from '@luvngift/shared';
@@ -315,6 +316,14 @@ function OrderDetailModal({ orderId, onClose }: { orderId: string; onClose: () =
             <DeliveryProofSection order={order} />
 
             <Separator />
+
+            {order.status === 'DELIVERED' && (
+              <>
+                {/* Ask for a review now rather than waiting for the daily email */}
+                <ReviewRequestSection order={order} />
+                <Separator />
+              </>
+            )}
 
             {/* Refunds: request clock, history, full or partial refund */}
             <RefundSection order={order} />

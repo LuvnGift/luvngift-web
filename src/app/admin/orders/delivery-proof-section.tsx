@@ -14,6 +14,7 @@ import {
   type SubstitutionRecord,
 } from '@/hooks/use-admin';
 import { toast } from 'sonner';
+import { DELIVERY_PROOF_SOURCE_LABEL, type DeliveryProofSource } from '@luvngift/shared';
 
 interface OrderItem {
   id: string;
@@ -30,6 +31,8 @@ interface Order {
   deliveryProofUrl?: string | null;
   deliveryProofAt?: string | null;
   deliveryProofNote?: string | null;
+  /** Admin-only. Null on photos uploaded before the source was recorded. */
+  deliveryProofSource?: DeliveryProofSource | null;
   address?: { dietaryFlags?: string[]; dietaryNotes?: string | null } | null;
   subscription?: { substitutionPreference?: SubstitutionPreference | null } | null;
 }
@@ -214,6 +217,18 @@ export function DeliveryProofSection({ order }: { order: Order }) {
               Uploaded {order.deliveryProofAt ? new Date(order.deliveryProofAt).toLocaleString() : ''}
               {order.deliveryProofNote ? ` — ${order.deliveryProofNote}` : ''}
             </p>
+            {order.deliveryProofSource && (
+              <p
+                className={
+                  order.deliveryProofSource === 'GALLERY'
+                    ? 'inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900'
+                    : 'text-xs text-muted-foreground'
+                }
+              >
+                {order.deliveryProofSource === 'GALLERY' && <ShieldAlert className="h-3.5 w-3.5 shrink-0" />}
+                {DELIVERY_PROOF_SOURCE_LABEL[order.deliveryProofSource]}
+              </p>
+            )}
           </div>
         ) : (
           <div className="space-y-2">
