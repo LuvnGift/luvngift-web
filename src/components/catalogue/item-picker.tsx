@@ -20,6 +20,11 @@ export function catalogueNames(items: EditableItem[]): LineNames {
   return new Map(items.map((i) => [i.id, { name: i.name, description: i.description }]));
 }
 
+/** What the search matches: name, description (sizes like 5kg / 10kg live there) and aisle. */
+function searchText(item: EditableItem): string {
+  return `${item.name} ${item.description ?? ''} ${item.category}`.toLowerCase();
+}
+
 /** Items listed under the search box at once. */
 const MATCHES_SHOWN = 12;
 
@@ -91,7 +96,7 @@ export function AddCatalogueItems({
   const q = query.trim().toLowerCase();
   const matches = items
     .filter((i) => !chosen.has(i.id))
-    .filter((i) => (!category || i.category === category) && (!q || `${i.name} ${i.category}`.toLowerCase().includes(q)));
+    .filter((i) => (!category || i.category === category) && (!q || searchText(i).includes(q)));
 
   return (
     <div className="space-y-2">
@@ -115,6 +120,9 @@ export function AddCatalogueItems({
             <li key={item.id} className="flex items-center gap-2 px-3 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.name}</span>
+                {item.description && (
+                  <span className="line-clamp-2 text-xs text-foreground/80">{item.description}</span>
+                )}
                 <span className="block truncate text-xs text-muted-foreground">
                   {item.category}
                   {item.availableStates.length > 0 && ` · only in ${item.availableStates.join(', ')}`}
