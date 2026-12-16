@@ -67,6 +67,26 @@ export const usable = <T extends CatalogueCost>(i: T | undefined): i is T =>
   !!i && i.isActive && i.currency === 'NGN';
 
 /**
+ * What a line's text becomes when admin picks `item` from the catalogue search.
+ * Picking a DIFFERENT item takes that item's name and description: the line is
+ * now a different product, so the old wording no longer describes it. Admin can
+ * still edit "Name customers see" after picking. Re-picking the item the line
+ * already has changes nothing, so a name admin edited is kept.
+ *
+ * This used to keep the old name whenever it differed from the previous item's
+ * catalogue name (a legacy free-text line, a catalogue rename or import, or an
+ * edited name), so the price followed the new item while the name customers saw
+ * stayed the old product's.
+ */
+export function pickedLineText(
+  current: Partial<Pick<BundleFormValues['items'][number], 'customItemId' | 'name' | 'description'>> | undefined,
+  item: Pick<AdminCatalogueItem, 'id' | 'name' | 'description'>,
+): { name: string; description: string } | null {
+  if (current?.customItemId === item.id) return null;
+  return { name: item.name.trim(), description: item.description?.trim() ?? '' };
+}
+
+/**
  * Catalogue cost of the lines, in kobo: the bundle's goods line when it is
  * priced. Null while any line has no catalogue item, or one that is unusable.
  */
