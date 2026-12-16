@@ -7,7 +7,7 @@ import type { OrderConversation } from '@luvngift/shared';
 import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
-import type { SubscriptionInterval as Interval } from '@luvngift/shared';
+import type { PlanKind, SubscriptionInterval as Interval } from '@luvngift/shared';
 import type { input } from 'zod';
 import type { BundleEditRules, BundleLine, BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
 // The pricing responses are declared once, in @luvngift/shared, and the API
@@ -1037,9 +1037,11 @@ export interface AdminSubscriptionRow {
   currentPeriodEnd: string | null;
   /** First charge of a subscription booked to start later; null once charging or if it started at once. */
   startsAt?: string | null;
+  /** Per delivery, or paid a year at a time. */
+  billing?: 'PER_DELIVERY' | 'ANNUAL';
   createdAt: string;
   user: { id: string; email: string; firstName: string | null; lastName: string | null };
-  plan: { id: string; name: string; isActive: boolean };
+  plan: { id: string; name: string; isActive: boolean; kind?: PlanKind };
   vendor: { id: string; name: string; isActive: boolean; status: string } | null;
   address: { recipientName: string; city: string; state: string };
   _count: { items: number; orders: number };
@@ -1060,6 +1062,20 @@ export interface AdminSubscriptionFilters {
   /** A vendor id, or 'none'. */
   vendorId?: string;
   q?: string;
+  billing?: 'PER_DELIVERY' | 'ANNUAL';
+  kind?: PlanKind;
+  /** Only subscriptions whose first charge is still to come. */
+  notStarted?: boolean;
+}
+
+/** Headline counts across all subscriptions, whatever the filters. */
+export interface AdminSubscriptionSummary {
+  active: number;
+  pastDue: number;
+  paused: number;
+  notStarted: number;
+  ending: number;
+  annual: number;
 }
 
 export interface AdminSubscriptionCycle {
@@ -1128,7 +1144,7 @@ export interface AdminSubscriptionDetail extends Omit<AdminSubscriptionRow, 'use
 export type AdminSubscriptionAction = 'SKIP' | 'UNSKIP' | 'PAUSE' | 'RESUME' | 'CANCEL' | 'UNCANCEL';
 
 export const useAdminSubscriptions = (filters: AdminSubscriptionFilters) =>
-  useQuery<{ data: AdminSubscriptionRow[]; meta: PaginationMeta }>({
+  useQuery<{ data: AdminSubscriptionRow[]; meta: PaginationMeta; summary?: AdminSubscriptionSummary }>({
     queryKey: ['admin', 'subscriptions', filters],
     queryFn: () => api.get('/api/v1/admin/subscriptions', { params: filters }).then((r) => r.data.data),
     placeholderData: (prev) => prev,
