@@ -412,6 +412,21 @@ export const useDeleteOccasion = () => {
 };
 
 // ---------- Bundles ----------
+/** Every bundle, page by page: for pickers that must offer all of them. */
+export const useAllAdminBundles = () =>
+  useQuery({
+    queryKey: ['admin', 'bundles', 'all'],
+    queryFn: async () => {
+      const all: any[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const { data, meta } = (await api.get('/api/v1/admin/bundles', { params: { page, limit: 100 } })).data.data;
+        all.push(...data);
+        if (page >= meta.totalPages) break;
+      }
+      return all;
+    },
+  });
+
 export const useAdminBundles = (page = 1, limit = 20, search = '') =>
   useQuery({
     queryKey: ['admin', 'bundles', page, limit, search],
@@ -1781,7 +1796,18 @@ export const useRunMaintenance = () => {
     mutationFn: ({ task, dryRun }: { task: MaintenanceTask; dryRun?: boolean }) =>
       api
         .post(`/api/v1/admin/maintenance/${encodeURIComponent(task)}/run`, null, { params: dryRun ? { dryRun: 'true' } : {} })
-        .then((r) => r.data.data as { task: MaintenanceTask; dryRun: boolean; ranAt: string; result: unknown }),
+        .then(
+          (r) =>
+            r.data.data as {
+              task: MaintenanceTask;
+              dryRun: boolean;
+              ranAt: string;
+              /** A long task (the weekly email) is queued, not run in the request. */
+              queued?: boolean;
+              alreadyQueued?: boolean;
+              result: unknown;
+            },
+        ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'maintenance'] }),
     onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'The task failed'),
   });
