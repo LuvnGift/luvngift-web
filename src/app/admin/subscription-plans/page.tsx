@@ -36,6 +36,7 @@ import { CostStackInputs, SPLIT_HEADERS, SplitCells, StackSummary } from '@/comp
 import { PriceChangesSection } from './price-changes-section';
 import { ContentsEditor, ContentsDialog, contentsCost } from './curated-contents';
 import { RepriceBasketsDialog } from './basket-reprice';
+import { ATTENTION_TEXT, attentionReasons, priceBelowMargin, publishedDiscountBps } from './plan-attention';
 import { OFFERED_INTERVALS, cycleWord, cadenceLabel, formatMoney } from '@luvngift/shared';
 
 // Every price is written one way, everywhere (formatMoney in @luvngift/shared).
@@ -116,26 +117,19 @@ export default function AdminSubscriptionPlansPage() {
   const [pricing, setPricing] = useState<Plan | null>(null);
   const [contents, setContents] = useState<Plan | null>(null);
   const [repricing, setRepricing] = useState<Plan | null>(null);
+  const [lifecycle, setLifecycle] = useState<{ plan: Plan; action: LifecycleAction } | null>(null);
 
   const plans: Plan[] = data?.data ?? [];
   const rules: SubscriptionRules | undefined = data?.rules;
+  const needingAttention = plans
+    .map((plan) => ({ plan, reasons: attentionReasons(plan, rules) }))
+    .filter((p) => p.reasons.length > 0);
 
   // Retiring closes a plan to new sign-ups; its subscribers keep billing and
   // stay visible here. Delete exists only for a retired plan nobody is on.
-  const handleRetire = (plan: Plan) => {
-    const live = liveCount(plan.subscriberCounts);
-    const message = live
-      ? `Retire "${plan.name}"? It closes to new sign-ups. Its ${live} subscriber${live === 1 ? '' : 's'} keep their box, price and deliveries.`
-      : `Retire "${plan.name}"? It closes to new sign-ups.`;
-    if (confirm(message)) updatePlan.mutate({ id: plan.id, isActive: false });
-  };
-  const handleReinstate = (plan: Plan) => {
-    if (confirm(`Reopen "${plan.name}" to new sign-ups?`)) updatePlan.mutate({ id: plan.id, isActive: true });
-  };
-  const handleDelete = (plan: Plan) => {
-    if (confirm(`Delete "${plan.name}"? It disappears from this page. This cannot be undone here.`)) {
-      deletePlan.mutate(plan.id);
-    }
+  const runLifecycle = async (plan: Plan, action: LifecycleAction) => {
+    if (action === 'DELETE') await deletePlan.mutateAsync(plan.id);
+    else await updatePlan.mutateAsync({ id: plan.id, isActive: action === 'REINSTATE' });
   };
 
   return (
@@ -155,6 +149,14 @@ export default function AdminSubscriptionPlansPage() {
           <Plus className="h-4 w-4 mr-1" /> New plan
         </Button>
       </div>
+
+      {needingAttention.length > 0 && (
+        <AttentionBanner
+          items={needingAttention}
+          onPricing={setPricing}
+          onContents={setContents}
+        />
+      )}
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
@@ -176,9 +178,9 @@ export default function AdminSubscriptionPlansPage() {
               onPricing={() => setPricing(plan)}
               onContents={() => setContents(plan)}
               onReprice={() => setRepricing(plan)}
-              onRetire={() => handleRetire(plan)}
-              onReinstate={() => handleReinstate(plan)}
-              onDelete={() => handleDelete(plan)}
+              onRetire={() => setLifecycle({ plan, action: 'RETIRE' })}
+              onReinstate={() => setLifecycle({ plan, action: 'REINSTATE' })}
+              onDelete={() => setLifecycle({ plan, action: 'DELETE' })}
             />
           ))}
         </ul>
@@ -189,6 +191,14 @@ export default function AdminSubscriptionPlansPage() {
       {pricing && <PricingDialog plan={pricing} onClose={() => setPricing(null)} />}
       {contents && <ContentsDialog plan={contents} onClose={() => setContents(null)} />}
       {repricing && <RepriceBasketsDialog plan={repricing} onClose={() => setRepricing(null)} />}
+      {lifecycle && (
+        <LifecycleDialog
+          plan={lifecycle.plan}
+          action={lifecycle.action}
+          onConfirm={() => runLifecycle(lifecycle.plan, lifecycle.action)}
+          onClose={() => setLifecycle(null)}
+        />
+      )}
     </div>
   );
 }
@@ -219,7 +229,7 @@ function PlanCard({
   const priced = plan.boxAllowanceNgn !== null && (plan.markupBps !== null || plan.platformBps != null);
   const live = liveCount(plan.subscriberCounts);
   return (
-    <li className={`rounded-lg border p-4 ${plan.isActive ? '' : 'opacity-60'}`}>
+    <li id={`plan-${plan.id}`} className={`scroll-mt-6 rounded-lg border p-4 ${plan.isActive ? '' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <p className="font-medium flex items-center gap-2 flex-wrap">
@@ -267,6 +277,7 @@ function PlanCard({
             </p>
           )}
           <SubscriberLine planId={plan.id} counts={plan.subscriberCounts} />
+          <AnnualDiscountLine plan={plan} rules={rules} />
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {plan.kind === 'BASKET' && (
@@ -328,11 +339,7 @@ function PlanCard({
 function PriceChip({ price, plan, rules }: { price: PlanPrice; plan: Plan; rules?: SubscriptionRules }) {
   const onSale = plan.intervals.includes(price.interval);
   if (isStack(plan)) return <StackPriceChip price={price} plan={plan} onSale={onSale} />;
-  const slipped =
-    price.liveMarkupBps !== null &&
-    plan.markupBps !== null &&
-    rules !== undefined &&
-    price.liveMarkupBps < plan.markupBps - rules.marginTolerancePoints * 100;
+  const slipped = priceBelowMargin(price, plan, rules);
   return (
     <span className={`rounded-md border px-2 py-1 text-xs font-medium ${slipped ? 'border-red-300 bg-red-50' : ''}`}>
       {money(price.amount, price.currency)}{' '}
@@ -349,9 +356,11 @@ function PriceChip({ price, plan, rules }: { price: PlanPrice; plan: Plan; rules
 
 function StackPriceChip({ price, plan, onSale }: { price: PlanPrice; plan: Plan; onSale: boolean }) {
   const live = price.livePlatformBps ?? null;
-  const slipped = live !== null && live < plan.platformBps!;
+  const slipped = priceBelowMargin(price, plan);
+  const kept = price.keptAfterDiscountBps ?? null;
+  const noShare = kept !== null && kept <= 0;
   return (
-    <span className={`rounded-md border px-2 py-1 text-xs font-medium ${slipped ? 'border-red-300 bg-red-50' : ''}`}>
+    <span className={`rounded-md border px-2 py-1 text-xs font-medium ${slipped || noShare ? 'border-red-300 bg-red-50' : ''}`}>
       {money(price.amount, price.currency)}{' '}
       <span className="text-muted-foreground font-normal">
         {price.billing === 'ANNUAL' ? `/ year, delivered every ${cadence(price.interval)}` : `/ ${cadence(price.interval)}`}
@@ -362,7 +371,161 @@ function StackPriceChip({ price, plan, onSale }: { price: PlanPrice; plan: Plan;
           · keeping {pct(live)} today{slipped ? ': republish' : ''}
         </span>
       )}
+      {kept !== null && (
+        <span className={`ml-1 font-normal ${noShare ? 'text-red-700 font-semibold' : 'text-muted-foreground'}`}>
+          · {pct(kept)} after the {pct(price.discountBps ?? 0)} yearly discount
+        </span>
+      )}
     </span>
+  );
+}
+
+/**
+ * The yearly discount is set once for every plan in Settings, but it comes out
+ * of THIS plan's platform share, so it is shown where the share is.
+ */
+function AnnualDiscountLine({ plan, rules }: { plan: Plan; rules?: SubscriptionRules }) {
+  const published = publishedDiscountBps(plan);
+  if (published === null) return null;
+  const setting = rules ? Math.round(rules.annualDiscountPercent * 100) : null;
+  const stale = setting !== null && setting !== published;
+  return (
+    <p className={`text-xs mt-1 ${stale ? 'text-amber-800' : 'text-muted-foreground'}`}>
+      Paid yearly: {pct(published)} off a year of deliveries, taken from the platform share.
+      {stale && <> Settings now say {pct(setting)}: republish to apply it.</>}{' '}
+      <Link href="/admin/settings#subscription-pricing" className="text-primary hover:underline">
+        Change the discount
+      </Link>
+    </p>
+  );
+}
+
+// ─── Needs attention ─────────────────────────────────────────────────────────
+
+function AttentionBanner({
+  items,
+  onPricing,
+  onContents,
+}: {
+  items: { plan: Plan; reasons: ReturnType<typeof attentionReasons> }[];
+  onPricing: (p: Plan) => void;
+  onContents: (p: Plan) => void;
+}) {
+  return (
+    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+      <p className="font-medium text-amber-900 flex items-center gap-1.5">
+        <AlertTriangle className="h-4 w-4" />
+        {items.length} plan{items.length === 1 ? ' needs' : 's need'} attention
+      </p>
+      <ul className="mt-2 space-y-1.5 text-sm">
+        {items.map(({ plan, reasons }) => (
+          <li key={plan.id} className="flex items-start justify-between gap-3 flex-wrap">
+            <span className="min-w-0">
+              <a href={`#plan-${plan.id}`} className="font-medium hover:underline">{plan.name}</a>
+              {!plan.isActive && <span className="text-muted-foreground"> (retired)</span>}
+              <span className="text-amber-900">: {reasons.map((r) => ATTENTION_TEXT[r]).join('; ')}</span>
+            </span>
+            <span className="flex gap-1 shrink-0">
+              {reasons.includes('INACTIVE_ITEM') && (
+                <Button size="sm" variant="outline" className="h-7 bg-white" onClick={() => onContents(plan)}>
+                  <Package className="h-3.5 w-3.5 mr-1" /> Box
+                </Button>
+              )}
+              <Button size="sm" variant="outline" className="h-7 bg-white" onClick={() => onPricing(plan)}>
+                <Calculator className="h-3.5 w-3.5 mr-1" /> Pricing
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ─── Retire / reinstate / delete ─────────────────────────────────────────────
+
+type LifecycleAction = 'RETIRE' | 'REINSTATE' | 'DELETE';
+
+const LIFECYCLE_COPY: Record<LifecycleAction, { title: string; button: string }> = {
+  RETIRE: { title: 'Retire', button: 'Retire plan' },
+  REINSTATE: { title: 'Reopen', button: 'Reopen to sign-ups' },
+  DELETE: { title: 'Delete', button: 'Delete plan' },
+};
+
+function LifecycleDialog({
+  plan,
+  action,
+  onConfirm,
+  onClose,
+}: {
+  plan: Plan;
+  action: LifecycleAction;
+  onConfirm: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const c = plan.subscriberCounts;
+  const live = liveCount(c);
+  const copy = LIFECYCLE_COPY[action];
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm();
+      onClose();
+    } catch (e) {
+      setError((e as { response?: { data?: { error?: { message?: string } } } }).response?.data?.error?.message
+        ?? 'That did not work. Try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{copy.title} &ldquo;{plan.name}&rdquo;?</DialogTitle>
+          <DialogDescription>
+            {action === 'RETIRE' && 'It closes to new sign-ups and disappears from the public subscriptions page.'}
+            {action === 'REINSTATE' && 'It opens to new sign-ups again at its published prices.'}
+            {action === 'DELETE' && 'It disappears from this page. This cannot be undone here.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="rounded-md border p-3 text-sm">
+          <p className="font-medium mb-1">Subscribers on this plan</p>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-muted-foreground">
+            <li>Active: <strong className="text-foreground">{c.ACTIVE}</strong></li>
+            <li>Paused: <strong className="text-foreground">{c.PAUSED}</strong></li>
+            <li>Payment failing: <strong className={c.PAST_DUE ? 'text-amber-700' : 'text-foreground'}>{c.PAST_DUE}</strong></li>
+            <li>Cancelled: <strong className="text-foreground">{c.CANCELLED}</strong></li>
+          </ul>
+          {action === 'RETIRE' && live > 0 && (
+            <p className="mt-2 text-xs">
+              The {live} who are still on it keep their box, price and deliveries, and are still billed.
+              Nobody is emailed.
+            </p>
+          )}
+          {action === 'REINSTATE' && attentionReasons(plan).includes('NOT_PRICED') && (
+            <p className="mt-2 text-xs text-amber-800">It has no price yet, so it stays hidden until you publish one.</p>
+          )}
+        </div>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy}>Keep as is</Button>
+          <Button
+            variant={action === 'DELETE' ? 'destructive' : 'default'}
+            onClick={confirm}
+            disabled={busy || (action === 'DELETE' && live > 0)}
+          >
+            {busy ? <Spinner size="sm" /> : copy.button}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

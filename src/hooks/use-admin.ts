@@ -865,6 +865,8 @@ export interface PlanPrice {
   /** ANNUAL: `amount` is a year of deliveries at this cadence. */
   billing?: 'PER_DELIVERY' | 'ANNUAL';
   discountBps?: number | null;
+  /** ANNUAL: the platform share one delivery keeps once the discount is off. */
+  keptAfterDiscountBps?: number | null;
 }
 
 /** What POST /admin/subscription-plans/:id/basket-reprice reports. */
