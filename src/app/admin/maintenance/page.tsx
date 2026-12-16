@@ -115,6 +115,8 @@ const RESULT_LABELS: Record<string, string> = {
   belowMargin: 'Prices below target margin',
   digestsSent: 'Vendor emails sent',
   nothingDue: 'Vendors with nothing this week',
+  bundles: 'Bundles in the email',
+  recipients: 'Recipients',
 };
 
 function ResultSummary({ result }: { result: unknown }) {
@@ -138,11 +140,22 @@ const when = (iso: string) => new Date(iso).toLocaleString();
 function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
   const meta = metaFor(status.task);
   const run = useRunMaintenance();
-  const [latest, setLatest] = useState<{ dryRun: boolean; ranAt: string; result: unknown } | null>(null);
+  const [latest, setLatest] = useState<{
+    dryRun: boolean;
+    ranAt: string;
+    queued?: boolean;
+    alreadyQueued?: boolean;
+    result: unknown;
+  } | null>(null);
   const isRetention = status.task === 'retention:sweep';
+  const isWeeklyEmail = status.task === 'marketing:weekly-bundles';
+  const canPreview = isRetention || isWeeklyEmail;
 
   const trigger = (dryRun: boolean) => {
     if (isRetention && !dryRun && !confirm('Run the retention cleanup now? Anything past its retention limit is permanently deleted.')) {
+      return;
+    }
+    if (isWeeklyEmail && !dryRun && !confirm("Send this week's email now to everyone who opted in? Nobody gets it twice.")) {
       return;
     }
     run.mutate({ task: status.task, dryRun }, { onSuccess: (data) => setLatest(data) });
@@ -159,7 +172,7 @@ function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
             <p className="text-xs text-muted-foreground mt-0.5">{meta.when} · keeps {meta.promise}</p>
           </div>
           <div className="flex gap-2">
-            {isRetention && (
+            {canPreview && (
               <Button size="sm" variant="outline" onClick={() => trigger(true)} disabled={run.isPending}>
                 Preview
               </Button>
@@ -176,12 +189,29 @@ function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
 
         {latest && (
           <div className="rounded-md border bg-muted/40 p-3">
-            <p className="font-medium">
-              {latest.dryRun ? 'Preview — nothing was deleted' : 'Ran just now'} ({when(latest.ranAt)})
-            </p>
-            <ResultSummary result={latest.result} />
-            {latest.dryRun && (
-              <p className="mt-2 text-xs text-muted-foreground">Counts show up to 200 per type.</p>
+            {latest.queued ? (
+              <>
+                <p className="font-medium">
+                  {latest.alreadyQueued ? 'Already running' : 'Started'} ({when(latest.ranAt)})
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  It sends in the background, about one email every 0.6 seconds, so you can leave this page. The
+                  result shows under the last run when it finishes.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-medium">
+                  {latest.dryRun
+                    ? `Preview: nothing was ${isRetention ? 'deleted' : 'sent'}`
+                    : 'Ran just now'}{' '}
+                  ({when(latest.ranAt)})
+                </p>
+                <ResultSummary result={latest.result} />
+                {latest.dryRun && isRetention && (
+                  <p className="mt-2 text-xs text-muted-foreground">Counts show up to 200 per type.</p>
+                )}
+              </>
             )}
           </div>
         )}
@@ -189,7 +219,7 @@ function TaskCard({ status }: { status: MaintenanceTaskStatus }) {
         <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
           <p>Next scheduled run: <span className="text-foreground">{status.nextRunAt ? when(status.nextRunAt) : '—'}</span></p>
           <p className="flex items-center gap-1">
-            Last scheduled run:{' '}
+            Last background run:{' '}
             {status.lastRun ? (
               <span className="flex items-center gap-1 text-foreground">
                 {status.lastRun.ok ? (

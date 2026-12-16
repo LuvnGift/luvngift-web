@@ -9,6 +9,7 @@ import type {
   FunnelMetrics,
   MarketingConsentSource,
   MarketingIssue,
+  MarketingIssueHistoryRow,
   MarketingIssuePreview,
   MarketingPreference,
   PolicyNoticeStatus,
@@ -74,6 +75,13 @@ export const useMarketingIssue = (weekOf: string) =>
   useQuery<MarketingIssue | null>({
     queryKey: ['admin', 'marketing', 'issue', weekOf],
     queryFn: () => api.get(`/api/v1/admin/marketing/issues/${weekOf}`).then((r) => r.data.data),
+  });
+
+export const useMarketingHistory = (page: number, limit = 10) =>
+  useQuery<{ data: MarketingIssueHistoryRow[]; meta: { total: number; page: number; limit: number; totalPages: number } }>({
+    queryKey: ['admin', 'marketing', 'history', page, limit],
+    queryFn: () => api.get('/api/v1/admin/marketing/issues', { params: { page, limit } }).then((r) => r.data.data),
+    placeholderData: (prev) => prev,
   });
 
 export const useMarketingPreview = (weekOf: string) =>

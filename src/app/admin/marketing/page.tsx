@@ -13,7 +13,7 @@ import {
   marketingWeekOf,
   type Bundle,
 } from '@luvngift/shared';
-import { useAdminBundles } from '@/hooks/use-admin';
+import { useAllAdminBundles } from '@/hooks/use-admin';
 import {
   useMarketingIssue,
   useMarketingPreview,
@@ -27,13 +27,13 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { PolicyNoticeCard } from './policy-notice-card';
+import { IssueHistory } from './issue-history';
+import { pickerBundles, sendThursday } from './issue-stats';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const weekLabel = (weekOf: string) => {
-  const thursday = new Date(new Date(`${weekOf}T00:00:00Z`).getTime() + 3 * DAY_MS);
-  return `Sends Thursday ${thursday.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
-};
+const weekLabel = (weekOf: string) =>
+  `Sends Thursday ${sendThursday(weekOf).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
 
 /**
  * The weekly bundle email. Admin picks the bundles and (optionally) a headline
@@ -49,13 +49,14 @@ export default function AdminMarketingPage() {
   const preview = useMarketingPreview(weekOf);
   const save = useSaveMarketingIssue(weekOf);
   const sendTest = useSendMarketingTest(weekOf);
-  const { data: bundlePage, isLoading: bundlesLoading } = useAdminBundles(1, 100);
-  const liveBundles: Bundle[] = useMemo(
-    () => ((bundlePage?.data ?? []) as Bundle[]).filter((b) => b.isActive),
-    [bundlePage],
-  );
-
+  // Every bundle, not the first page: the picker used to stop at 100.
+  const { data: allBundles, isLoading: bundlesLoading } = useAllAdminBundles();
+  const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const liveBundles: Bundle[] = useMemo(
+    () => pickerBundles((allBundles ?? []) as Bundle[], search, picked),
+    [allBundles, search, picked],
+  );
   const [headline, setHeadline] = useState('');
   const [intro, setIntro] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -142,10 +143,20 @@ export default function AdminMarketingPage() {
               <Label>
                 Bundles ({picked.length}/{MARKETING_ISSUE_MAX_BUNDLES})
               </Label>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search bundles or occasions"
+                aria-label="Search bundles"
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              />
               {bundlesLoading ? (
                 <Spinner />
               ) : liveBundles.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No active bundles.</p>
+                <p className="text-sm text-muted-foreground">
+                  {search ? 'No active bundle matches that search.' : 'No active bundles.'}
+                </p>
               ) : (
                 <div className="max-h-80 space-y-1 overflow-y-auto rounded-md border p-2">
                   {liveBundles.map((b) => {
@@ -228,7 +239,11 @@ export default function AdminMarketingPage() {
             </div>
             <CardDescription>
               {preview.data
-                ? `Would go to ${preview.data.recipients} ${preview.data.recipients === 1 ? 'person' : 'people'} if it ran now. Prices shown in US$; each buyer sees their own currency.`
+                ? `Would go to ${preview.data.recipients} ${preview.data.recipients === 1 ? 'person' : 'people'} if it ran now${
+                    preview.data.recentBuyersExcluded
+                      ? `, leaving out ${preview.data.recentBuyersExcluded} who paid for an order in the last ${MARKETING_RECENT_BUYER_DAYS} days`
+                      : ''
+                  }. Prices shown in US$; each buyer sees their own currency.`
                 : 'Shows the saved version.'}
             </CardDescription>
           </CardHeader>
@@ -254,6 +269,8 @@ export default function AdminMarketingPage() {
           </CardContent>
         </Card>
       </div>
+
+      <IssueHistory />
 
       <PolicyNoticeCard />
     </div>
