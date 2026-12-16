@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bundleLinesSchema } from '@luvngift/shared';
-import { bundleFormSchema, linesCost, toBundleLines } from './bundle-form';
+import { bundleFormSchema, linesCost, pickedLineText, toBundleLines } from './bundle-form';
 
 /**
  * The bundle form's lines must convert to what the API validates
@@ -64,5 +64,30 @@ describe('linesCost', () => {
     expect(linesCost([{ customItemId: '', quantity: 1 }], catalogue)).toBeNull();
     expect(linesCost([{ customItemId: RICE, quantity: 1 }], [{ ...catalogue[0], isActive: false }])).toBeNull();
     expect(linesCost([{ customItemId: RICE, quantity: 1 }], [{ ...catalogue[0], currency: 'CAD' }])).toBeNull();
+  });
+});
+
+describe('picking a catalogue item for a line', () => {
+  const spaghetti = { id: OIL, name: 'Golden Penny Spaghetti', description: '500g pack' };
+
+  it('takes the new item’s name and description when the line was another item', () => {
+    // The line's name no longer matches its old item's catalogue name (renamed or edited).
+    const current = { customItemId: RICE, name: 'Premium Rice', description: 'Our pick' };
+    expect(pickedLineText(current, spaghetti)).toEqual({ name: 'Golden Penny Spaghetti', description: '500g pack' });
+  });
+
+  it('names a legacy free-text line after the item it is linked to', () => {
+    const current = { customItemId: '', name: 'Rice', description: '' };
+    expect(pickedLineText(current, spaghetti)?.name).toBe('Golden Penny Spaghetti');
+  });
+
+  it('clears a description the new item does not have', () => {
+    const current = { customItemId: RICE, name: 'Rice', description: '5kg bag' };
+    expect(pickedLineText(current, { id: OIL, name: 'Oil', description: null })).toEqual({ name: 'Oil', description: '' });
+  });
+
+  it('keeps an edited name when the same item is picked again', () => {
+    const current = { customItemId: OIL, name: 'Spaghetti for the kids', description: '' };
+    expect(pickedLineText(current, spaghetti)).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ import { EditBoxDialog } from '../../orders/subscription-box-section';
 import { StatusPill, NotePill, cadenceLabel, personName, shortDate, orderRef } from '../labels';
 import { ActionDialog, actionsFor, ACTION_COPY } from './action-dialog';
 import { StandingVendorDialog } from './standing-vendor-dialog';
+import { adminOrderHref } from '@/lib/admin-order-sections';
 
 export default function AdminSubscriptionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,7 +81,9 @@ function Header({ sub }: { sub: AdminSubscriptionDetail }) {
       </h1>
       <p className="text-sm text-muted-foreground mt-1">
         {sub.plan.name}{sub.plan.isActive ? '' : ' (retired plan)'} · {cadenceLabel(sub.interval)}
-        {sub.amount !== null && <> · {formatCurrency(sub.amount, sub.currency as Currency)} per delivery</>}
+        {sub.amount !== null && (
+          <> · {formatCurrency(sub.amount, sub.currency as Currency)} {sub.billing === 'ANNUAL' ? 'per year' : 'per delivery'}</>
+        )}
         {' '}· since {shortDate(sub.createdAt)}
       </p>
     </div>
@@ -251,7 +254,7 @@ function VendorCard({ sub }: { sub: AdminSubscriptionDetail }) {
           <ul className="mt-1 space-y-0.5">
             {withOtherVendor.map((o) => (
               <li key={o.id}>
-                <Link href={`/admin/orders?order=${o.id}`} className="font-mono text-primary hover:underline">
+                <Link href={adminOrderHref(o.id)} className="font-mono text-primary hover:underline">
                   {orderRef(o.id)}
                 </Link>{' '}
                 with {o.vendor!.name} ({o.status.toLowerCase()})
@@ -271,11 +274,55 @@ function VendorCard({ sub }: { sub: AdminSubscriptionDetail }) {
   );
 }
 
+/** "Basket (4 items)", "Box (3 items)", or for an allowance plan "Box (3 of 5 slots)". */
+function boxTitle(sub: AdminSubscriptionDetail): string {
+  const n = sub.items.length;
+  if (sub.plan.kind === 'ALLOWANCE') return `Box (${n} of ${sub.plan.slotCount} slots)`;
+  const noun = sub.plan.kind === 'BASKET' ? 'Basket' : 'Box';
+  return `${noun} (${n} item${n === 1 ? '' : 's'})`;
+}
+
+function emptyBoxText(sub: AdminSubscriptionDetail): string {
+  if (sub.plan.kind === 'BASKET') return 'The basket is empty. The subscriber fills it from their account.';
+  if (sub.plan.kind === 'CURATED') return 'This box has no items. Deliveries will be held until it has some.';
+  return 'No items chosen. Deliveries will be held until the box is filled.';
+}
+
+/**
+ * What admin can do to the box. A basket's price follows its contents, so only
+ * the subscriber changes it (the API refuses an admin edit). Changing a curated
+ * box gives this subscriber a box of their own, e.g. for an allergy.
+ */
+function BoxEditControl({ sub, ready, onEdit }: { sub: AdminSubscriptionDetail; ready: boolean; onEdit: () => void }) {
+  if (sub.status === 'CANCELLED') return null;
+  if (sub.plan.kind === 'BASKET') {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Only the subscriber can change a basket, because its price is built from what is in it: they edit it
+        from their account and confirm the new price. Ask them to if something needs changing.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <Button size="sm" variant="outline" disabled={!ready} onClick={onEdit}>
+        {sub.plan.kind === 'CURATED' ? "Change this subscriber's box" : 'Edit box'}
+      </Button>
+      {sub.plan.kind === 'CURATED' && (
+        <p className="text-xs text-muted-foreground">
+          For one subscriber only (an allergy, say): they get a box of their own, and later changes to the plan&apos;s box
+          no longer reach them.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function BoxCard({ sub }: { sub: AdminSubscriptionDetail }) {
   const { data: box } = useAdminSubscriptionBox(sub.id);
   const [open, setOpen] = useState(false);
   return (
-    <Card title={`Box (${sub.items.length} of ${sub.plan.slotCount} slots)`} icon={PackageOpen}>
+    <Card title={boxTitle(sub)} icon={PackageOpen}>
       {sub.items.length ? (
         <ul className="text-sm grid sm:grid-cols-2 gap-x-6 gap-y-1">
           {sub.items.map((i) => (
@@ -286,11 +333,9 @@ function BoxCard({ sub }: { sub: AdminSubscriptionDetail }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-red-700">No items chosen. Deliveries will be held until the box is filled.</p>
+        <p className="text-sm text-red-700">{emptyBoxText(sub)}</p>
       )}
-      {sub.status !== 'CANCELLED' && (
-        <Button size="sm" variant="outline" disabled={!box} onClick={() => setOpen(true)}>Edit box</Button>
-      )}
+      <BoxEditControl sub={sub} ready={Boolean(box)} onEdit={() => setOpen(true)} />
       {open && box && <EditBoxDialog box={box} onClose={() => setOpen(false)} />}
     </Card>
   );
@@ -318,7 +363,7 @@ function CyclesCard({ sub }: { sub: AdminSubscriptionDetail }) {
               {sub.orders.map((o) => (
                 <tr key={o.id}>
                   <td className="py-2">
-                    <Link href={`/admin/orders?order=${o.id}`} className="font-mono text-primary hover:underline">{orderRef(o.id)}</Link>
+                    <Link href={adminOrderHref(o.id)} className="font-mono text-primary hover:underline">{orderRef(o.id)}</Link>
                     {o.isFlagged && <NotePill tone="red">Held</NotePill>}
                   </td>
                   <td className="py-2">{shortDate(o.createdAt)}</td>

@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { FloatingInput } from '@/components/ui/floating-field';
 import { useAllCatalogueItems, type AdminCatalogueItem } from '@/hooks/use-admin';
 import { BUNDLE_LINE_QUANTITY_MAX } from '@luvngift/shared';
-import { linesCost, usable, type BundleFormValues } from './bundle-form';
+import { linesCost, pickedLineText, usable, type BundleFormValues } from './bundle-form';
 
 type BundleForm = UseFormReturn<BundleFormValues>;
 type FormLine = BundleFormValues['items'][number];
@@ -287,13 +287,11 @@ function ItemFields({ idx, form, catalogue, autoFocus }: FieldsProps) {
 
   const pick = (item: AdminCatalogueItem) => {
     const opts = { shouldDirty: true, shouldValidate: true };
-    // Keep a display name admin typed; replace a blank one or the previous item's name.
-    const name = current?.name?.trim();
-    if (!name || (linked && name === linked.name)) form.setValue(`items.${idx}.name`, item.name, opts);
-    // Same for the description: copy the catalogue's ("5kg bag") unless admin wrote their own.
-    const desc = current?.description?.trim();
-    if (!desc || (linked && desc === (linked.description ?? '').trim())) {
-      form.setValue(`items.${idx}.description`, item.description?.trim() ?? '', opts);
+    // A different item brings its own name and description (see pickedLineText).
+    const text = pickedLineText(current, item);
+    if (text) {
+      form.setValue(`items.${idx}.name`, text.name, opts);
+      form.setValue(`items.${idx}.description`, text.description, opts);
     }
     form.setValue(`items.${idx}.customItemId`, item.id, opts);
   };
