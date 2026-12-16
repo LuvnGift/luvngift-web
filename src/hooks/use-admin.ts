@@ -1193,6 +1193,8 @@ export type FulfilmentOrderKind = 'BUNDLE' | 'CUSTOM' | 'SUBSCRIPTION';
 export interface ShoppingLine {
   name: string;
   quantity: number;
+  /** Not linked to a catalogue item (an older bundle line, or a substitution). */
+  unlinked?: boolean;
 }
 
 export interface FulfilmentBoard {
@@ -1215,10 +1217,14 @@ export interface FulfilmentBoard {
     boxWarning: string | null;
     items: ShoppingLine[];
   }[];
+  /** Partners with work. Work with no partner is under problems instead. */
   vendors: {
-    vendor: { id: string; name: string } | null;
+    vendor: { id: string; name: string };
     upcomingCycles: number;
+    /** Accepted orders, custom gifts included. */
     openOrders: number;
+    /** Custom gifts are bought from the agreed brief, so their lines are not in the list. */
+    customGifts: number;
     shoppingList: ShoppingLine[];
   }[];
   problems: {
