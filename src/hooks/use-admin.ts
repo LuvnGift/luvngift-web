@@ -1187,6 +1187,9 @@ export type FulfilmentProblemKind =
   | 'VENDOR_UNAVAILABLE'
   | 'NO_STANDING_VENDOR';
 
+/** What sort of order a problem is about; null for a forecast (no order yet). */
+export type FulfilmentOrderKind = 'BUNDLE' | 'CUSTOM' | 'SUBSCRIPTION';
+
 export interface ShoppingLine {
   name: string;
   quantity: number;
@@ -1201,7 +1204,10 @@ export interface FulfilmentBoard {
     planName: string;
     recipientName: string;
     destination: string;
+    /** When the delivery order is made: the charge, or (paidAhead) a paid year's next delivery. */
     billsAt: string;
+    /** The next delivery of a year already paid: nothing is charged at billsAt. */
+    paidAhead: boolean;
     deliveryFrom: string;
     dietaryFlags: string[];
     vendor: { id: string; name: string } | null;
@@ -1217,6 +1223,7 @@ export interface FulfilmentBoard {
   }[];
   problems: {
     kind: FulfilmentProblemKind;
+    orderKind: FulfilmentOrderKind | null;
     subscriptionId: string | null;
     orderId: string | null;
     reference: string | null;
