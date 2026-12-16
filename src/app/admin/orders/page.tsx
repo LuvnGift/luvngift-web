@@ -1,25 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  useAdminOrders, useAdminOrder, useUpdateOrderStatus,
-  useDeleteOrder, useAssignVendor, useVendors,
-  useReconcilePayments, useCancelTestModeOrders, type ReconcileResult,
+  useAdminOrders, useReconcilePayments, useCancelTestModeOrders, type ReconcileResult,
 } from '@/hooks/use-admin';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
-import { Separator } from '@/components/ui/separator';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
-import { toast } from 'sonner';
 import { AdminPagination } from '@/components/admin/admin-pagination';
-import { RefreshCw, Eye, Copy, Trash2, ExternalLink, UserCheck, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { DeliveryProofSection } from './delivery-proof-section';
-import { SubscriptionBoxSection } from './subscription-box-section';
+import { Eye, UserCheck, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { OrderFilters } from './order-filters';
 import {
   ORDER_TABS,
@@ -27,667 +21,11 @@ import {
   withOrderListParams,
   type OrderListParams,
 } from '@/lib/admin-order-tabs';
-import { VendorLinkSection } from './vendor-link-section';
-import { PartnersSection } from './partners-section';
-import { useOrderFulfilment } from '@/hooks/use-partners';
-import { RefundSection } from './refund-section';
-import { ReviewRequestSection } from './review-request-section';
-import { CustomOrderSection, customOrderStatusBlock } from './custom-order-section';
-import { BundleEditSection, CustomisedBadge } from './bundle-edit-section';
-import { customOrderVendorBlock, isVendorAssignable, vendorAssignmentBlock, shortId, formatMoney } from '@luvngift/shared';
-
-/** The custom-order gate first (its wording is more specific), then the general one. */
-const assignBlock = (order: any): string | null =>
-  customOrderVendorBlock({ quoteStatus: order.quoteStatus, paymentStatus: order.payment?.status ?? null }) ??
-  vendorAssignmentBlock({ status: order.status, subscriptionId: order.subscriptionId, paymentStatus: order.payment?.status ?? null });
-import { ADMIN_STAGE } from '@/lib/custom-orders';
-import { type QuoteStatus } from '@luvngift/shared';
-
-const ORDER_STATUSES = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
-
-const statusColors: Record<string, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  PROCESSING: 'bg-blue-100 text-blue-800',
-  SHIPPED: 'bg-indigo-100 text-indigo-800',
-  DELIVERED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-gray-100 text-gray-800',
-  REFUNDED: 'bg-red-100 text-red-800',
-};
-
-const paymentColors: Record<string, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-700',
-  SUCCEEDED: 'bg-green-100 text-green-700',
-  FAILED: 'bg-red-100 text-red-700',
-  REFUNDED: 'bg-gray-100 text-gray-700',
-};
-
-/** Every amount in admin is written by the shared formatter (CA$, US$, £, ₦). */
-const fmt = formatMoney;
-
-/**
- * Where a custom gift request is, as a badge. Null for every other order.
- *
- * Custom requests are created with a zero total on purpose — the price only
- * exists once an admin quotes them — so without this they render as an
- * ordinary "PENDING $0.00" row, indistinguishable from a broken order.
- */
-function QuoteStageBadge({ quoteStatus }: { quoteStatus?: QuoteStatus | null }) {
-  if (!quoteStatus) return null;
-  const stage = ADMIN_STAGE[quoteStatus];
-  return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${stage.className}`}>
-      Custom · {stage.label}
-    </span>
-  );
-}
-
-function copyText(text: string) {
-  navigator.clipboard.writeText(text).then(() => toast.success('Copied'));
-}
-
-/** Signed CAD, for the FX differential. Negative = Luvngift absorbed a loss. */
-function fmtSignedCad(cents: number) {
-  const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
-  return `${sign}CA$${(Math.abs(cents) / 100).toFixed(2)}`;
-}
-
-const refundStatusColors: Record<string, string> = {
-  succeeded: 'text-green-700',
-  pending: 'text-amber-700',
-  failed: 'text-red-700',
-  canceled: 'text-red-700',
-};
-
-// ─── Order Detail Modal ───────────────────────────────────────────────────────
-
-function OrderDetailModal({ orderId, onClose }: { orderId: string; onClose: () => void }) {
-  const { data: order, isLoading } = useAdminOrder(orderId);
-  const deleteOrder = useDeleteOrder();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [showAssign, setShowAssign] = useState(false);
-  // The status control used to exist only as a button at the end of each table
-  // row — off-screen on a phone, and absent from this panel, which is where a
-  // custom order is worked on (and where alert emails land).
-  const [statusTarget, setStatusTarget] = useState<string | null>(null);
-
-  const handleDelete = () => {
-    if (!order) return;
-    deleteOrder.mutate(order.id, { onSuccess: onClose });
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            Order Details
-            {order && (
-              <span className="font-mono text-sm text-muted-foreground">
-                {shortId(order.id)}
-              </span>
-            )}
-          </DialogTitle>
-        </DialogHeader>
-
-        {isLoading || !order ? (
-          <div className="flex justify-center py-12"><Spinner size="lg" /></div>
-        ) : (
-          <div className="space-y-5 text-sm">
-
-            {/* Status badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColors[order.status] ?? ''}`}>
-                {order.status}
-              </span>
-              <QuoteStageBadge quoteStatus={order.quoteStatus} />
-              <CustomisedBadge edit={order.bundleEdit} />
-              {order.payment && (
-                <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${paymentColors[order.payment.status] ?? ''}`}>
-                  Payment: {order.payment.status}
-                </span>
-              )}
-              {order.bundle && (
-                <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-purple-100 text-purple-700">
-                  {order.bundle.name}
-                </span>
-              )}
-              {order.subscription && (
-                <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-teal-100 text-teal-800">
-                  Subscription: {order.subscription.plan?.name}
-                </span>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="ml-auto h-7"
-                onClick={() => setStatusTarget(order.status)}
-              >
-                Change status
-              </Button>
-            </div>
-
-            {/* A subscription cycle whose box needs a human is held back from
-                its standing vendor; the reason is the last line of the notes. */}
-            {order.isFlagged && (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
-                <p className="font-semibold">Flagged for review</p>
-                {order.subscription && order.adminNotes && (
-                  <p className="mt-0.5 whitespace-pre-wrap">
-                    {order.adminNotes.split(/\r?\n/).slice(1).join('\n') ||
-                      'Check the box before assigning a vendor.'}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <Separator />
-
-            {/* IDs */}
-            <div className="space-y-2">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide font-medium">Order ID</p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-xs bg-muted px-2 py-1.5 rounded break-all">{order.id}</code>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(order.id)} aria-label="Copy order ID">
-                    <Copy className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-              {order.payment?.stripePaymentIntentId && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide font-medium">Stripe Payment Intent</p>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 text-xs bg-muted px-2 py-1.5 rounded break-all">{order.payment.stripePaymentIntentId}</code>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(order.payment!.stripePaymentIntentId)} aria-label="Copy payment intent ID">
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Separator />
-
-            {/* Customer + Recipient */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1.5">Customer</p>
-                <p className="font-medium">{order.user?.username ?? '—'}</p>
-                <p className="text-muted-foreground">{order.user?.email ?? '—'}</p>
-                <p className="text-muted-foreground text-xs mt-0.5">ID: {order.user?.id}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1.5">Recipient</p>
-                <p className="font-medium">{order.recipientName}</p>
-                <p className="text-muted-foreground">{order.recipientPhone}</p>
-                <p className="text-muted-foreground mt-1">{order.deliveryStreet}</p>
-                <p className="text-muted-foreground">{order.deliveryCity}, {order.deliveryState}</p>
-                <p className="text-muted-foreground">{order.deliveryCountry}</p>
-              </div>
-            </div>
-
-            {/* Custom request: what was asked for, then the quote conversation */}
-            {order.quoteStatus && (
-              <>
-                <Separator />
-                {order.specialInstructions && (
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1.5">Request</p>
-                    <pre className="whitespace-pre-wrap font-sans text-sm text-muted-foreground">{order.specialInstructions}</pre>
-                  </div>
-                )}
-                <CustomOrderSection order={order} onChangeStatus={setStatusTarget} />
-              </>
-            )}
-
-            <Separator />
-
-            {/* The customer changed the bundle at checkout: say what, above the items it produced. */}
-            {order.bundleEdit && <BundleEditSection edit={order.bundleEdit} />}
-
-            {/* Items */}
-            {order.items && order.items.length > 0 && (
-              <>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-2">Items</p>
-                  <div className="space-y-1">
-                    {order.items.map((item: any) => (
-                      <div key={item.id} className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.name}
-                        </span>
-                        {/* Bundle and subscription-box items carry no individual
-                            price: both are priced as a whole, and OrderItem.price
-                            is 0 only because the column is non-nullable.
-                            Rendering that as CA$0.00 reads like a pricing bug. */}
-                        {item.price > 0 ? (
-                          <span className="font-medium">{fmt(item.price, order.currency)}</span>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">
-                            {order.subscriptionId ? 'Included in box' : 'Included in bundle'}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <Separator />
-              </>
-            )}
-
-            {/* Pricing */}
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-2">Pricing</p>
-              <div className="space-y-1">
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span><span>{fmt(order.subtotal, order.currency)}</span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Tax</span><span>{order.tax > 0 ? fmt(order.tax, order.currency) : 'None'}</span>
-                </div>
-                {(order as { pointsDiscount?: number }).pointsDiscount ? (
-                  <div className="flex justify-between text-green-700">
-                    <span>Points ({((order as { pointsRedeemed?: number }).pointsRedeemed ?? 0).toLocaleString('en-GB')})</span>
-                    <span>−{fmt((order as { pointsDiscount: number }).pointsDiscount, order.currency)}</span>
-                  </div>
-                ) : null}
-                <div className="flex justify-between font-semibold text-base pt-1 border-t mt-1">
-                  <span>Total</span><span>{fmt(order.total, order.currency)}</span>
-                </div>
-              </div>
-              {order.quoteStatus === 'AWAITING_QUOTE' && (
-                <p className="mt-2 rounded-md border border-purple-200 bg-purple-50 p-3 text-xs text-purple-900">
-                  This is a custom request, so it has no price until you quote it below —
-                  it is not a free order.
-                </p>
-              )}
-            </div>
-
-            <Separator />
-
-            {order.subscription && (
-              <>
-                <SubscriptionBoxSection order={order} />
-                <Separator />
-              </>
-            )}
-
-            {/* Substitutions + proof of delivery */}
-            <DeliveryProofSection order={order} />
-
-            <Separator />
-
-            {order.status === 'DELIVERED' && (
-              <>
-                {/* Ask for a review now rather than waiting for the daily email */}
-                <ReviewRequestSection order={order} />
-                <Separator />
-              </>
-            )}
-
-            {/* Refunds: request clock, history, full or partial refund */}
-            <RefundSection order={order} />
-
-            {/* Latest refund as Stripe reports it, with the FX differential */}
-            {order.payment?.refundId && (
-              <>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-2">Latest refund (Stripe)</p>
-                  <div className="space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Stripe status</span>
-                      <span className={`font-semibold ${refundStatusColors[order.payment.refundStatus ?? ''] ?? ''}`}>
-                        {order.payment.refundStatus ?? '—'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Amount refunded</span>
-                      <span>
-                        {order.payment.refundAmount != null
-                          ? fmt(order.payment.refundAmount, order.currency)
-                          : '—'}
-                      </span>
-                    </div>
-                    {order.payment.refundedAt && (
-                      <div className="flex justify-between text-muted-foreground">
-                        <span>Refunded at</span>
-                        <span>{new Date(order.payment.refundedAt).toLocaleString()}</span>
-                      </div>
-                    )}
-                    {order.payment.refundCadRate != null && (
-                      <div className="flex justify-between text-muted-foreground">
-                        <span>CAD rate, purchase → refund</span>
-                        <span className="font-mono text-xs">
-                          {order.cadExchangeRate?.toFixed(4)} → {order.payment.refundCadRate.toFixed(4)}
-                        </span>
-                      </div>
-                    )}
-                    {order.payment.refundFxDeltaCad != null && (
-                      <div className="flex justify-between pt-1 border-t mt-1 font-medium">
-                        <span>FX impact (absorbed by Luvngift)</span>
-                        <span className={order.payment.refundFxDeltaCad < 0 ? 'text-red-700' : 'text-green-700'}>
-                          {fmtSignedCad(order.payment.refundFxDeltaCad)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {order.payment.refundStatus && order.payment.refundStatus !== 'succeeded' && (
-                    <p className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
-                      {order.payment.refundStatus === 'pending'
-                        ? 'Stripe has not confirmed this refund yet. It will reconcile automatically when the webhook arrives.'
-                        : 'This refund did not succeed. The customer has not been credited — resolve manually in Stripe.'}
-                    </p>
-                  )}
-
-                  <div className="mt-2 flex items-center gap-2">
-                    <code className="flex-1 text-xs bg-muted px-2 py-1.5 rounded break-all">{order.payment.refundId}</code>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" onClick={() => copyText(order.payment!.refundId!)} aria-label="Copy refund ID">
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-
-                <Separator />
-              </>
-            )}
-
-            {/* Vendor + Invoice */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1.5">Vendor</p>
-                {order.vendor ? (
-                  <p className="font-medium">{order.vendor.name}</p>
-                ) : (
-                  <p className="text-muted-foreground italic mb-1">Not assigned</p>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-1 gap-1"
-                  onClick={() => setShowAssign(true)}
-                  disabled={!!assignBlock(order)}
-                >
-                  <UserCheck className="h-3 w-3" />
-                  {order.vendor ? 'Reassign vendor' : 'Assign vendor'}
-                </Button>
-                {assignBlock(order) && (
-                  <p className="mt-1 text-xs text-muted-foreground">{assignBlock(order)}</p>
-                )}
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1.5">Invoice</p>
-                {order.invoice?.pdfUrl ? (
-                  <a
-                    href={order.invoice.pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline text-sm"
-                  >
-                    Download PDF <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : (
-                  <p className="text-muted-foreground italic">Not generated</p>
-                )}
-              </div>
-            </div>
-
-            {/* Vendor status link — only renders once a vendor is assigned. */}
-            <VendorLinkSection orderId={order.id} />
-
-            <Separator />
-
-            {/* Partner lines per role, payouts, receipts, recipient confirmation, ratings */}
-            <PartnersSection orderId={order.id} />
-
-            {/* Personal message + admin notes */}
-            {(order.personalMessage || order.adminNotes) && (
-              <>
-                <Separator />
-                <div className="space-y-3">
-                  {order.personalMessage && (
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">Personal Message</p>
-                      <p className="italic text-muted-foreground">"{order.personalMessage}"</p>
-                    </div>
-                  )}
-                  {order.adminNotes && (
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium mb-1">Admin Notes</p>
-                      <p className="text-foreground">{order.adminNotes}</p>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-
-            <Separator />
-
-            {/* Timestamps */}
-            <div className="flex gap-6 text-xs text-muted-foreground">
-              <span>Created: {new Date(order.createdAt).toLocaleString()}</span>
-              <span>Updated: {new Date(order.updatedAt).toLocaleString()}</span>
-            </div>
-          </div>
-        )}
-
-        {showAssign && order && (
-          <AssignVendorDialog order={order} onClose={() => setShowAssign(false)} />
-        )}
-
-        {statusTarget && order && (
-          <UpdateStatusDialog
-            order={order}
-            initialStatus={statusTarget}
-            onClose={() => setStatusTarget(null)}
-          />
-        )}
-
-        <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between gap-2 pt-4 border-t">
-          {/* Delete — left side */}
-          <div>
-            {!confirmingDelete ? (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="gap-1.5"
-                onClick={() => setConfirmingDelete(true)}
-                disabled={!order || deleteOrder.isPending}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete Order
-              </Button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-destructive font-medium">This cannot be undone.</span>
-                <Button variant="outline" size="sm" onClick={() => setConfirmingDelete(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleteOrder.isPending}>
-                  {deleteOrder.isPending ? <Spinner size="sm" className="mr-1" /> : null}
-                  Confirm Delete
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Right actions */}
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─── Update Status Dialog ─────────────────────────────────────────────────────
-
-function UpdateStatusDialog({
-  order,
-  onClose,
-  initialStatus,
-}: {
-  order: any;
-  onClose: () => void;
-  /** Preselect a status, e.g. CANCELLED from a custom order's "Cancel request". */
-  initialStatus?: string;
-}) {
-  const [newStatus, setNewStatus] = useState(initialStatus ?? order.status);
-  const [adminNotes, setAdminNotes] = useState('');
-  const updateStatus = useUpdateOrderStatus();
-
-  const handleSubmit = () => {
-    updateStatus.mutate(
-      { id: order.id, status: newStatus, adminNotes: adminNotes || undefined },
-      { onSuccess: onClose },
-    );
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Update Order Status</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-2">
-          <FloatingSelect
-            id="order-status"
-            label="Status"
-            value={newStatus}
-            onChange={(e) => setNewStatus(e.target.value)}
-          >
-            {ORDER_STATUSES.map((s) => {
-              const blocked = customOrderStatusBlock(order, s);
-              return (
-                <option key={s} value={s} disabled={!!blocked}>
-                  {s}{blocked ? ` — ${blocked}` : ''}
-                </option>
-              );
-            })}
-          </FloatingSelect>
-          {order.quoteStatus && newStatus === 'CANCELLED' && order.status !== 'CANCELLED' && (
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              Cancelling withdraws any open quote and closes the conversation. The customer is
-              emailed that the order was cancelled — if you want to tell them why, send a
-              message from the order first.
-            </p>
-          )}
-          {order.quoteStatus && order.status === 'CANCELLED' && newStatus === 'PENDING' && (
-            <p className="rounded-md border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900">
-              Reopening lets you message the customer and send a new quote again.
-            </p>
-          )}
-          <FloatingTextarea
-            id="order-admin-notes"
-            label="Admin notes (optional)"
-            rows={3}
-            value={adminNotes}
-            onChange={(e) => setAdminNotes(e.target.value)}
-            note="Internal notes about this status change."
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={updateStatus.isPending}>
-            {updateStatus.isPending ? 'Updating...' : 'Update Status'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─── Assign Vendor Dialog ─────────────────────────────────────────────────────
-
-function AssignVendorDialog({ order, onClose }: { order: any; onClose: () => void }) {
-  const [vendorId, setVendorId] = useState(order.vendor?.id ?? '');
-  // APPROVED only: without a status filter the list included pending and rejected
-  // applicants. The API filters isActive only when no status is given, so filter it here.
-  const { data: vendorsData, isLoading } = useVendors(1, 100, '', false, 'APPROVED');
-  // Partners covering the recipient's state, best score first (the API ranks them).
-  const { data: fulfilment } = useOrderFulfilment(order.id);
-  const assign = useAssignVendor();
-
-  const covering = fulfilment?.candidates ?? [];
-  const coveringIds = new Set(covering.map((c) => c.id));
-  const scoreOf = new Map(covering.map((c) => [c.id, c.score?.score ?? null]));
-  const approved = (vendorsData?.vendors ?? []).filter(isVendorAssignable);
-  const vendors = [
-    ...covering.map((c) => approved.find((v: any) => v.id === c.id)).filter(Boolean),
-    ...approved.filter((v: any) => !coveringIds.has(v.id)),
-  ];
-
-  const handleSubmit = () => {
-    if (!vendorId) return;
-    assign.mutate({ orderId: order.id, vendorId }, { onSuccess: onClose });
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Assign Partner</DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 py-2">
-          <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">
-              Order <span className="font-mono font-medium">{shortId(order.id)}</span>
-              {' '}— recipient: <span className="font-medium">{order.recipientName}</span>
-            </p>
-            {order.vendor && (
-              <p className="text-xs text-muted-foreground">
-                Currently assigned to: <span className="font-medium">{order.vendor.name}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            {isLoading ? (
-              <div className="flex justify-center py-4"><Spinner /></div>
-            ) : vendors.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic">
-                No approved, active vendors. Approve a vendor first.
-              </p>
-            ) : (
-              <FloatingSelect
-                id="order-vendor"
-                label="Vendor"
-                value={vendorId}
-                onChange={(e) => setVendorId(e.target.value)}
-              >
-                <option value="">Choose a vendor…</option>
-                {vendors.map((v: any) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} · {v.state}
-                    {coveringIds.has(v.id)
-                      ? ` · covers ${order.deliveryState}${scoreOf.get(v.id) != null ? ` · score ${scoreOf.get(v.id)}` : ' · not scored yet'}`
-                      : ` · does not list ${order.deliveryState}`}
-                  </option>
-                ))}
-              </FloatingSelect>
-            )}
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            Assigning a partner moves the order to <strong>PROCESSING</strong>, gives them the order's partner line, and sends their link by email and SMS. They are paid on the schedule set on their profile.
-          </p>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!vendorId || assign.isPending || vendors.length === 0}
-          >
-            {assign.isPending ? 'Assigning...' : 'Assign Vendor'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+import { adminOrderHref, isOrderId } from '@/lib/admin-order-sections';
+import { CustomisedBadge } from './bundle-edit-section';
+import { QuoteStageBadge, assignBlock, statusColors } from './order-badges';
+import { AssignVendorDialog, UpdateStatusDialog } from './order-dialogs';
+import { shortId } from '@luvngift/shared';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -877,18 +215,17 @@ export default function AdminOrdersPage() {
     [router, searchString],
   );
 
-  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
-
-  // Admin alert emails deep-link to `?order=<id>` so an alert opens the order
-  // it is about, rather than the first page of every order.
+  // Admin alert emails (and older links) point at `?order=<id>`, from when an
+  // order opened as a dialog over this list. Send them to the order's own page.
   const linkedOrderId = searchParams.get('order');
+  const redirecting = isOrderId(linkedOrderId);
   useEffect(() => {
-    if (linkedOrderId && /^[a-z0-9]{25}$/.test(linkedOrderId)) setDetailOrderId(linkedOrderId);
-  }, [linkedOrderId]);
+    if (isOrderId(linkedOrderId)) router.replace(adminOrderHref(linkedOrderId));
+  }, [linkedOrderId, router]);
   const [updateOrder, setUpdateOrder] = useState<any>(null);
   const [assignOrder, setAssignOrder] = useState<any>(null);
 
-  if (isLoading) {
+  if (isLoading || redirecting) {
     return <div className="flex h-64 items-center justify-center"><Spinner /></div>;
   }
 
@@ -932,9 +269,9 @@ export default function AdminOrdersPage() {
                   orders.map((order: any) => (
                     <tr key={order.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
-                        <span className="font-mono text-xs text-muted-foreground">
+                        <Link href={adminOrderHref(order.id)} className="font-mono text-xs text-primary hover:underline">
                           {shortId(order.id)}
-                        </span>
+                        </Link>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{order.user?.username}</div>
@@ -957,14 +294,11 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-1"
-                            onClick={() => setDetailOrderId(order.id)}
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            View
+                          <Button asChild variant="outline" size="sm" className="gap-1">
+                            <Link href={adminOrderHref(order.id)}>
+                              <Eye className="h-3.5 w-3.5" />
+                              View
+                            </Link>
                           </Button>
                           <Button
                             variant="outline"
@@ -1003,24 +337,6 @@ export default function AdminOrdersPage() {
           total={meta.total}
           noun="orders"
           onPageChange={(next) => updateList({ page: next })}
-        />
-      )}
-
-      {detailOrderId && (
-        <OrderDetailModal
-          orderId={detailOrderId}
-          onClose={() => {
-            setDetailOrderId(null);
-            // Clear the deep link, or opening the same order again from an alert
-            // would not change the URL and the panel would stay shut.
-            if (linkedOrderId) {
-              // Drop only ?order=, keeping the tab and search the admin was on.
-              const params = new URLSearchParams(searchString);
-              params.delete('order');
-              const qs = params.toString();
-              router.replace(qs ? `/admin/orders?${qs}` : '/admin/orders', { scroll: false });
-            }
-          }}
         />
       )}
 
