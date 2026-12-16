@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { AlertTriangle, CalendarClock, ClipboardList, ShieldAlert, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useFulfilmentBoard, type FulfilmentBoard, type FulfilmentProblemKind } from '@/hooks/use-admin';
+import {
+  useFulfilmentBoard,
+  type FulfilmentBoard,
+  type FulfilmentOrderKind,
+  type FulfilmentProblemKind,
+} from '@/hooks/use-admin';
 import { shortDate } from '../subscriptions/labels';
 
 const HORIZONS = [7, 14, 31];
@@ -20,6 +25,12 @@ const PROBLEM_LABEL: Record<FulfilmentProblemKind, { label: string; paid: boolea
   NO_STANDING_VENDOR: { label: 'No standing vendor', paid: false },
 };
 
+const ORDER_KIND_LABEL: Record<FulfilmentOrderKind, string> = {
+  BUNDLE: 'Bundle',
+  CUSTOM: 'Custom gift',
+  SUBSCRIPTION: 'Subscription',
+};
+
 export default function FulfilmentBoardPage() {
   const [days, setDays] = useState(7);
   const { data, isLoading, isFetching } = useFulfilmentBoard(days);
@@ -30,8 +41,9 @@ export default function FulfilmentBoardPage() {
         <div>
           <h1 className="text-2xl font-bold">Fulfilment</h1>
           <p className="text-muted-foreground text-sm max-w-2xl">
-            Subscription deliveries coming up, what each vendor has to buy, and everything that needs a
-            person. Upcoming deliveries are forecasts: each becomes an order when Stripe collects.
+            Every order that needs a person (bundles, custom gifts and subscriptions), what each partner
+            has to buy, and the subscription deliveries coming up. Upcoming deliveries are forecasts:
+            each becomes an order when Stripe collects, or on the day a paid year&apos;s next delivery is due.
           </p>
         </div>
         <div className="flex items-center gap-1" role="group" aria-label="Look ahead">
@@ -76,6 +88,9 @@ function Problems({ board }: { board: FulfilmentBoard }) {
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${meta.paid ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>
                       {meta.label}
                     </span>
+                    {p.orderKind && (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{ORDER_KIND_LABEL[p.orderKind]}</span>
+                    )}
                     {p.reference && <span className="font-mono text-xs">{p.reference}</span>}
                   </p>
                   <p className="text-sm text-muted-foreground mt-0.5">{p.detail}</p>
@@ -105,8 +120,9 @@ function VendorLists({ board }: { board: FulfilmentBoard }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Orders each vendor has accepted plus their subscription deliveries in the next {board.days} days — the
-        same basis as the weekly vendor email.
+        Orders of every kind each partner has accepted, plus their subscription deliveries in the next{' '}
+        {board.days} days, totalled by catalogue item — the same basis as the weekly vendor email. Items a
+        partner left out are not counted.
       </p>
       {board.vendors.length === 0 ? (
         <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-4">Nothing to buy in this window.</p>
@@ -142,7 +158,7 @@ function Upcoming({ board }: { board: FulfilmentBoard }) {
   return (
     <section className="space-y-2">
       <h2 className="font-semibold flex items-center gap-2">
-        <CalendarClock className="h-4 w-4" /> Charging in the next {board.days} days ({board.upcoming.length})
+        <CalendarClock className="h-4 w-4" /> Subscription deliveries in the next {board.days} days ({board.upcoming.length})
       </h2>
       {board.upcoming.length === 0 ? (
         <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-4">No deliveries are due in this window.</p>
@@ -172,7 +188,7 @@ function Upcoming({ board }: { board: FulfilmentBoard }) {
                     {u.boxWarning && <p className="text-xs text-red-700 mt-0.5">{u.boxWarning}</p>}
                   </div>
                   <div className="text-right text-xs text-muted-foreground shrink-0">
-                    <p>Charged {shortDate(u.billsAt)}</p>
+                    <p>{u.paidAhead ? `Paid for the year · order made ${shortDate(u.billsAt)}` : `Charged ${shortDate(u.billsAt)}`}</p>
                     <p>Deliver from {shortDate(u.deliveryFrom)}</p>
                   </div>
                 </div>
