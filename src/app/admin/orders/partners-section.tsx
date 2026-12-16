@@ -1,7 +1,9 @@
 'use client';
 
 /**
- * Who is fulfilling the order, and what they are owed (admin only).
+ * Who is fulfilling the order, and what they are owed (admin only). The order
+ * page shows these in two tabs: pay and the money split under Money, delivery
+ * progress (recipient code, timeline, receipts, rating) under Fulfilment.
  *
  * One partner per order (2026-11-11): one line of goods + the fulfilment fee
  * for the recipient's state band, snapshotted at checkout. The partner is
@@ -45,34 +47,59 @@ const EVENT_LABELS: Record<string, string> = {
   RECIPIENT_CONFIRMED: 'Recipient confirmed',
 };
 
-export function PartnersSection({ orderId }: { orderId: string }) {
-  const { data, isLoading } = useOrderFulfilment(orderId);
-  if (isLoading) return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner className="h-4 w-4" /> Loading partners…</div>;
+function Loading({ label }: { label: string }) {
+  return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner className="h-4 w-4" /> {label}</div>;
+}
+
+/** The recipient's state band and today's fee for it. */
+export function BandLine({ orderId }: { orderId: string }) {
+  const { data } = useOrderFulfilment(orderId);
   if (!data) return null;
   return (
-    <div className="space-y-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className={heading}>Partner</p>
-        <p className="text-xs text-muted-foreground">
-          {data.order.deliveryState}: {BAND_LABELS[data.band]} band, fee {nairaLabel(data.bandFeeNgn)} today
-        </p>
+    <p className="text-xs text-muted-foreground">
+      {data.order.deliveryState}: {BAND_LABELS[data.band]} band, fee {nairaLabel(data.bandFeeNgn)} today
+    </p>
+  );
+}
+
+/** Money tab: what the partner is owed for this order, its payouts, and the fix-up button. */
+export function PartnerPaySection({ orderId }: { orderId: string }) {
+  const { data, isLoading } = useOrderFulfilment(orderId);
+  if (isLoading) return <Loading label="Loading partner pay…" />;
+  if (!data) return null;
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+        <p className={heading}>Partner pay</p>
+        <BandLine orderId={orderId} />
       </div>
       <AmountEditor data={data} />
       {data.lines.map((line) => <LineRow key={line.id} line={line} />)}
       {data.lines.length > 0 && !data.lines.some((l) => l.vendor) && (
         <p className="text-xs text-muted-foreground">
-          Not assigned yet. Use Assign Vendor: it sends the partner their link and gives them this line.
+          Not assigned yet. Assign a partner on the Fulfilment tab: it sends them their link and gives them this line.
         </p>
       )}
       <RecalculatePayouts data={data} />
-      <Receipts data={data} />
-      <Confirmation data={data} />
-      <Timeline data={data} />
-      {data.order.status === 'DELIVERED' && <Ratings data={data} />}
-      <OrderMoney orderId={orderId} />
     </div>
   );
 }
+
+/** Fulfilment tab: what happened after assignment (code, timeline, receipts, rating). */
+export function PartnerProgressSection({ orderId }: { orderId: string }) {
+  const { data, isLoading } = useOrderFulfilment(orderId);
+  if (isLoading) return <Loading label="Loading delivery progress…" />;
+  if (!data) return null;
+  return (
+    <div className="space-y-4">
+      <Confirmation data={data} />
+      <Timeline data={data} />
+      <Receipts data={data} />
+      {data.order.status === 'DELIVERED' && <Ratings data={data} />}
+    </div>
+  );
+}
+
 
 /**
  * What the partner is owed (goods + fee). Opens by itself on an order with no
@@ -342,7 +369,7 @@ function RatingForm({ orderId, vendorId, name, existing }: { orderId: string; ve
  * owed). The margin is an estimate in CA$ at the latest CAD funding rate and
  * leaves out card fees, which are not recorded: a guide, not accounts.
  */
-function OrderMoney({ orderId }: { orderId: string }) {
+export function OrderMoney({ orderId }: { orderId: string }) {
   const { data } = useOrderMoney(orderId);
   if (!data) return null;
   const { moneyIn, moneyOut, estimate } = data;

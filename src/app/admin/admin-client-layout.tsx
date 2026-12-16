@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils';
 import { ADMIN_PROFILE_PATH } from '@/lib/auth-redirect';
 import { useAdminOrderActivity } from '@/hooks/use-order-live';
 import { useAdminChatAlerts } from '@/hooks/use-admin-chat-live';
+import { adminOrderHref } from '@/lib/admin-order-sections';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -62,7 +63,7 @@ export default function AdminClientLayout({ children }: { children: React.ReactN
   const router = useRouter();
   // A customer reply on a custom order alerts ops on whichever admin page is open.
   const openOrder = useCallback(
-    (orderId: string) => router.push(`/admin/orders?order=${orderId}`),
+    (orderId: string) => router.push(adminOrderHref(orderId)),
     [router],
   );
   useAdminOrderActivity(openOrder);

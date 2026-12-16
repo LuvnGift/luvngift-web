@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useFulfilmentBoard, type FulfilmentBoard, type FulfilmentProblemKind } from '@/hooks/use-admin';
 import { shortDate } from '../subscriptions/labels';
+import { adminOrderHref } from '@/lib/admin-order-sections';
 
 const HORIZONS = [7, 14, 31];
 
@@ -68,7 +69,7 @@ function Problems({ board }: { board: FulfilmentBoard }) {
         <ul className="divide-y rounded-lg border">
           {board.problems.map((p, i) => {
             const meta = PROBLEM_LABEL[p.kind];
-            const href = p.orderId ? `/admin/orders?order=${p.orderId}` : p.subscriptionId ? `/admin/subscriptions/${p.subscriptionId}` : null;
+            const href = p.orderId ? adminOrderHref(p.orderId, 'fulfilment') : p.subscriptionId ? `/admin/subscriptions/${p.subscriptionId}` : null;
             return (
               <li key={`${p.kind}-${p.orderId ?? p.subscriptionId}-${i}`} className="p-3 flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">

@@ -17,6 +17,7 @@ import { EditBoxDialog } from '../../orders/subscription-box-section';
 import { StatusPill, NotePill, cadenceLabel, personName, shortDate, orderRef } from '../labels';
 import { ActionDialog, actionsFor, ACTION_COPY } from './action-dialog';
 import { StandingVendorDialog } from './standing-vendor-dialog';
+import { adminOrderHref } from '@/lib/admin-order-sections';
 
 export default function AdminSubscriptionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -251,7 +252,7 @@ function VendorCard({ sub }: { sub: AdminSubscriptionDetail }) {
           <ul className="mt-1 space-y-0.5">
             {withOtherVendor.map((o) => (
               <li key={o.id}>
-                <Link href={`/admin/orders?order=${o.id}`} className="font-mono text-primary hover:underline">
+                <Link href={adminOrderHref(o.id)} className="font-mono text-primary hover:underline">
                   {orderRef(o.id)}
                 </Link>{' '}
                 with {o.vendor!.name} ({o.status.toLowerCase()})
@@ -318,7 +319,7 @@ function CyclesCard({ sub }: { sub: AdminSubscriptionDetail }) {
               {sub.orders.map((o) => (
                 <tr key={o.id}>
                   <td className="py-2">
-                    <Link href={`/admin/orders?order=${o.id}`} className="font-mono text-primary hover:underline">{orderRef(o.id)}</Link>
+                    <Link href={adminOrderHref(o.id)} className="font-mono text-primary hover:underline">{orderRef(o.id)}</Link>
                     {o.isFlagged && <NotePill tone="red">Held</NotePill>}
                   </td>
                   <td className="py-2">{shortDate(o.createdAt)}</td>
