@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { useOpsPartner, useOpsSetVettingCheck } from '@/hooks/use-ops';
 import { BANK_LABELS, NotesPanel, StatusBadge, formatDate, useOpsCan } from '@/components/ops/ops-ui';
+import { PartnerRequestsPanel } from '@/components/ops/partner-requests-panel';
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${Math.round(v * 100)}%`);
 
@@ -93,14 +94,16 @@ export default function OpsPartnerPage() {
         <CardContent className="p-6">
           <h2 className="font-semibold">Vetting</h2>
           <p className="text-muted-foreground text-sm">
-            {p.vetting.passed} of {p.vetting.required} required checks passed. Head office approves the partner once all
-            required checks pass.
+            {p.vetting.passed} of {p.vetting.required} required checks passed. Once they all pass, recommend approval below;
+            head office makes the final decision.
           </p>
           <ul className="divide-y">
             {VETTING_KINDS.map((k) => <VettingRow key={k} partner={p} kind={k} />)}
           </ul>
         </CardContent>
       </Card>
+
+      <PartnerRequestsPanel partner={p} />
 
       <Card>
         <CardContent className="p-6">

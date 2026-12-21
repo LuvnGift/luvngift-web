@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ClipboardList, Flag, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, X } from 'lucide-react';
+import { ClipboardList, Flag, Inbox, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, UserPlus, X } from 'lucide-react';
 import { StaffPermission, hasStaffPermission, type OpsMe } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -16,7 +16,9 @@ import { cn } from '@/lib/utils';
 const NAV_ITEMS = [
   { href: '/ops', label: 'Today', icon: LayoutDashboard },
   { href: '/ops/orders', label: 'Orders', icon: ClipboardList },
+  { href: '/ops/applications', label: 'Applications', icon: UserPlus },
   { href: '/ops/partners', label: 'Partners', icon: Store },
+  { href: '/ops/requests', label: 'Requests', icon: Inbox },
   { href: '/ops/coverage', label: 'Coverage', icon: Map },
   { href: '/ops/flags', label: 'Flags', icon: Flag },
 ];

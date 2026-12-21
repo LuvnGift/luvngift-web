@@ -28,6 +28,7 @@ import {
   Banknote,
   UserCog,
   Compass,
+  Inbox,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ import { ADMIN_PROFILE_PATH } from '@/lib/auth-redirect';
 import { useAdminOrderActivity } from '@/hooks/use-order-live';
 import { useAdminChatAlerts } from '@/hooks/use-admin-chat-live';
 import { adminOrderHref } from '@/lib/admin-order-sections';
+import { usePendingPartnerRequestCount } from '@/hooks/use-partner-requests';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -48,6 +50,7 @@ const NAV_ITEMS = [
   { href: '/admin/subscription-plans', label: 'Plans', icon: Repeat },
   { href: '/admin/catalogue', label: 'Catalogue', icon: ShoppingBasket },
   { href: '/admin/vendors', label: 'Partners', icon: Store },
+  { href: '/admin/partner-requests', label: 'Partner Requests', icon: Inbox },
   { href: '/admin/payouts', label: 'Payouts', icon: Banknote },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/chat', label: 'Support Chat', icon: MessageSquare },
@@ -78,6 +81,7 @@ export default function AdminClientLayout({ children }: { children: React.ReactN
   );
   useAdminChatAlerts(openChat, pathname.startsWith('/admin/chat'));
   const { mutate: logout } = useLogout();
+  const { data: pendingRequests = 0 } = usePendingPartnerRequestCount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isActive = (href: string) =>
@@ -111,6 +115,11 @@ export default function AdminClientLayout({ children }: { children: React.ReactN
           >
             <item.icon className="h-4 w-4" />
             {item.label}
+            {item.href === '/admin/partner-requests' && pendingRequests > 0 && (
+              <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                {pendingRequests}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
