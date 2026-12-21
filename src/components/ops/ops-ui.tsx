@@ -8,6 +8,8 @@ import {
   StaffPermission,
   createOpsNoteSchema,
   hasStaffPermission,
+  lagosDate,
+  OPS_FOLLOW_UP_MAX_DAYS,
   type OpsBankStatus,
   type OpsNote,
   type OpsOrderSummary,
@@ -17,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateOpsNote, useOpsMe, useOpsNotes, useResolveOpsFlag } from '@/hooks/use-ops';
+import { useCompleteFollowUp, useCreateOpsNote, useOpsMe, useOpsNotes, useResolveOpsFlag } from '@/hooks/use-ops';
 
 export const formatDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -70,6 +72,14 @@ export function Pager({ page, totalPages, onPage }: { page: number; totalPages: 
   );
 }
 
+/** A follow-up day (YYYY-MM-DD, a Lagos date) as "today", "tomorrow" or "Fri 26 Dec". */
+export function formatFollowUp(date: string): string {
+  if (date === lagosDate()) return 'today';
+  if (date === lagosDate(new Date(), 1)) return 'tomorrow';
+  if (date < lagosDate()) return `since ${new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export function useOpsCan(permission: StaffPermission): boolean {
   const { data: me } = useOpsMe();
   return !!me && hasStaffPermission({ role: me.role, staffPermissions: me.permissions }, permission);
@@ -78,7 +88,10 @@ export function useOpsCan(permission: StaffPermission): boolean {
 export function NoteItem({ note, showTarget = false }: { note: OpsNote; showTarget?: boolean }) {
   const { data: me } = useOpsMe();
   const resolve = useResolveOpsFlag();
+  const complete = useCompleteFollowUp();
   const [resolution, setResolution] = useState('');
+  const followUpOpen = !!note.followUpOn && !note.followUpDoneAt;
+  const followUpDue = followUpOpen && note.followUpOn! <= lagosDate();
   const href = note.orderId ? `/ops/orders/${note.orderId}` : `/ops/partners/${note.vendorId}`;
   const open = note.isFlag && !note.resolvedAt;
   return (
@@ -92,6 +105,16 @@ export function NoteItem({ note, showTarget = false }: { note: OpsNote; showTarg
         )}
         {showTarget && <Link href={href} className="font-medium underline underline-offset-2">{note.targetLabel}</Link>}
         <span className="text-muted-foreground">{note.authorName} · {formatDateTime(note.createdAt)}</span>
+        {note.followUpOn && (
+          <Badge variant={note.followUpDoneAt ? 'secondary' : followUpDue ? 'destructive' : 'outline'}>
+            {note.followUpDoneAt ? 'Followed up' : `Follow up ${formatFollowUp(note.followUpOn)}`}
+          </Badge>
+        )}
+        {followUpOpen && me?.id === note.authorId && (
+          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" disabled={complete.isPending} onClick={() => complete.mutate(note.id)}>
+            Mark done
+          </Button>
+        )}
       </div>
       <p className="mt-1 whitespace-pre-wrap text-sm">{note.body}</p>
       {note.resolvedAt && (
@@ -130,13 +153,14 @@ export function NotesPanel({ targetType, targetId }: { targetType: 'ORDER' | 'PA
   const { data, isLoading } = useOpsNotes({ page: 1, targetType, targetId });
   const create = useCreateOpsNote();
   const [body, setBody] = useState('');
+  const [followUpOn, setFollowUpOn] = useState('');
 
   const send = (isFlag: boolean) => {
-    const input = { targetType, targetId, body, isFlag };
+    const input = { targetType, targetId, body, isFlag, followUpOn: followUpOn || undefined };
     if (!createOpsNoteSchema.safeParse(input).success) return;
-    create.mutate(input, { onSuccess: () => setBody('') });
+    create.mutate(input, { onSuccess: () => { setBody(''); setFollowUpOn(''); } });
   };
-  const valid = createOpsNoteSchema.safeParse({ targetType, targetId, body }).success;
+  const valid = createOpsNoteSchema.safeParse({ targetType, targetId, body, followUpOn: followUpOn || undefined }).success;
 
   return (
     <Card>
@@ -151,6 +175,18 @@ export function NotesPanel({ targetType, targetId }: { targetType: 'ORDER' | 'PA
               placeholder="What happened, or what head office needs to do"
               rows={3}
             />
+            <label className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
+              Remind me on
+              <input
+                type="date"
+                className="border-input rounded-md border px-2 py-1 text-sm"
+                min={lagosDate()}
+                max={lagosDate(new Date(), OPS_FOLLOW_UP_MAX_DAYS)}
+                value={followUpOn}
+                onChange={(e) => setFollowUpOn(e.target.value)}
+              />
+              <span className="text-xs">(optional: it shows in your follow-ups and morning email)</span>
+            </label>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={!valid || create.isPending} onClick={() => send(false)}>
                 Save note

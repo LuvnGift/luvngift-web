@@ -6,8 +6,9 @@ import { OPS_PROBLEM_KINDS, OPS_PROBLEM_LABELS, type OpsProblem } from '@luvngif
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { useOpsQueue } from '@/hooks/use-ops';
-import { since } from '@/components/ops/ops-ui';
+import { StaffPermission } from '@luvngift/shared';
+import { useOpsFollowUps, useOpsQueue } from '@/hooks/use-ops';
+import { NoteItem, since, useOpsCan } from '@/components/ops/ops-ui';
 
 /** What each kind of problem asks of the person reading it. */
 const NEXT_STEP: Record<OpsProblem['kind'], string> = {
@@ -58,6 +59,31 @@ function ProblemGroup({ kind, problems }: { kind: OpsProblem['kind']; problems: 
   );
 }
 
+/** The reader's own follow-ups: what is due (today or overdue) and the next few coming up. */
+function FollowUps() {
+  const canNote = useOpsCan(StaffPermission.OPS_NOTES);
+  const due = useOpsFollowUps('due', 1, canNote);
+  const upcoming = useOpsFollowUps('upcoming', 1, canNote);
+  if (!canNote) return null;
+  const dueRows = due.data?.data ?? [];
+  const nextRows = (upcoming.data?.data ?? []).slice(0, 5);
+  if (!dueRows.length && !nextRows.length) return null;
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <h2 className="font-semibold">Your follow-ups</h2>
+          {dueRows.length > 0 && <Badge variant="destructive">{due.data?.meta.total} due</Badge>}
+        </div>
+        <p className="text-muted-foreground mb-2 text-sm">Set a date on any note to be reminded here and in your morning email.</p>
+        <ul className="divide-y">
+          {[...dueRows, ...nextRows].map((n) => <NoteItem key={n.id} note={n} showTarget />)}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * The morning worklist: every paid order that needs someone to act, most
  * urgent first. Money has been taken on every order listed here.
@@ -76,6 +102,8 @@ export default function OpsTodayPage() {
           Paid orders that need attention, most urgent first. Updated {since(data.generatedAt)}.
         </p>
       </div>
+
+      <FollowUps />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat label="Waiting for a partner" value={data.counts.awaitingPartner} />

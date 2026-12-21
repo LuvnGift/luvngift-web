@@ -74,6 +74,12 @@ const TASKS: Record<MaintenanceTask, { title: string; when: string; what: string
     what: "Emails this week's featured bundles (set on Marketing, or picked automatically) to customers who opted in, skipping anyone who paid for an order in the last 14 days. Each person gets each week's email once.",
     promise: 'Privacy Policy § 3 (opt-in only)',
   },
+  'ops:follow-up-digest': {
+    title: 'Partner network morning email',
+    when: 'Every day at 06:00 UTC (07:00 Lagos)',
+    what: "Emails each staff member with order alerts their own follow-ups that are due, plus paid orders waiting for a partner, links not opened in 48 hours and overdue deliveries. Nobody with nothing to do is emailed.",
+    promise: 'Partner network',
+  },
   'refunds:timeliness': {
     title: 'Refund deadline check',
     when: 'Weekdays at 13:00 UTC',

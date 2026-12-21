@@ -1813,7 +1813,8 @@ export type MaintenanceTask =
   | 'points:expiry-reminders'
   | 'subscriptions:annual-deliveries'
   | 'reviews:request-emails'
-  | 'marketing:weekly-bundles';
+  | 'marketing:weekly-bundles'
+  | 'ops:follow-up-digest';
 
 export interface MaintenanceTaskStatus {
   task: MaintenanceTask;

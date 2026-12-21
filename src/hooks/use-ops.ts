@@ -40,6 +40,7 @@ export const opsKeys = {
   partner: (id: string) => ['ops', 'partner', id] as const,
   coverage: ['ops', 'coverage'] as const,
   notes: (p: object) => ['ops', 'notes', p] as const,
+  followUps: (scope: 'due' | 'upcoming', page: number) => ['ops', 'notes', 'follow-ups', scope, page] as const,
 };
 
 export const useOpsMe = () =>
@@ -121,6 +122,26 @@ export const useCreateOpsNote = () => {
       toast.success(note.isFlag ? 'Flag sent to head office' : 'Note saved');
     },
     onError: (err) => toast.error(errorMessage(err, 'Could not save the note')),
+  });
+};
+
+/** The signed-in staff member's own open follow-ups (kept under 'notes' so a new note refreshes them). */
+export const useOpsFollowUps = (scope: 'due' | 'upcoming', page = 1, enabled = true) =>
+  useQuery<Paged<OpsNote>>({
+    queryKey: opsKeys.followUps(scope, page),
+    queryFn: () => get('/api/v1/ops/follow-ups', { scope, page, limit: 20 }),
+    enabled,
+  });
+
+export const useCompleteFollowUp = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/ops/notes/${id}/follow-up/done`).then((r) => r.data.data as OpsNote),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ops', 'notes'] });
+      toast.success('Follow-up done');
+    },
+    onError: (err) => toast.error(errorMessage(err, 'Could not update the follow-up')),
   });
 };
 
