@@ -112,7 +112,9 @@ function AmountEditor({ data }: { data: OrderFulfilment }) {
   const save = useSetPartnerAmount(data.order.id);
   const current = data.lines.find((l) => l.role === 'FULFILMENT');
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(current ? String(current.amountNgn / 100) : '');
+  // A custom gift with no line yet starts from the Head of Partner Network's goods cost + today's band fee.
+  const proposed = !current && data.proposedGoodsNgn ? data.proposedGoodsNgn + data.bandFeeNgn : null;
+  const [value, setValue] = useState(current ? String(current.amountNgn / 100) : proposed ? String(proposed / 100) : '');
   const [reason, setReason] = useState('');
   const empty = !current;
   const holder = data.lines.find((l) => l.vendor)?.vendor?.name ?? null;
@@ -146,6 +148,11 @@ function AmountEditor({ data }: { data: OrderFulfilment }) {
           ? `No partner amount on this order yet (a custom gift, or a bundle priced before its goods were costed). Set what the partner is paid: the goods plus the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`
           : `What the partner is paid for this order, goods + fee (₦). Usually goods + the ${bandLabel} (${nairaLabel(data.bandFeeNgn)}).`}
       </p>
+      {proposed !== null && (
+        <p className="text-xs text-muted-foreground">
+          Filled in from the proposed goods cost {nairaLabel(data.proposedGoodsNgn!)} + {bandLabel} {nairaLabel(data.bandFeeNgn)}. Check it matches what was agreed.
+        </p>
+      )}
       <div className="flex flex-wrap items-start gap-2">
         <div className="w-44">
           <FloatingInput

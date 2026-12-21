@@ -4,7 +4,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import type {
   CreateOpsNoteInput,
+  CustomCostProposalView,
   OpsCoverageRow,
+  OpsCustomRequest,
+  OpsCustomRequestDetail,
   OpsMe,
   OpsNote,
   OpsOrderDetail,
@@ -13,6 +16,7 @@ import type {
   OpsPartnerDetail,
   OpsPartnerRow,
   OpsQueue,
+  ProposeCustomCostInput,
 } from '@luvngift/shared';
 import { api } from '@/lib/api';
 
@@ -41,6 +45,8 @@ export const opsKeys = {
   coverage: ['ops', 'coverage'] as const,
   notes: (p: object) => ['ops', 'notes', p] as const,
   followUps: (scope: 'due' | 'upcoming', page: number) => ['ops', 'notes', 'follow-ups', scope, page] as const,
+  customRequests: (scope: 'open' | 'all', page: number) => ['ops', 'custom-requests', scope, page] as const,
+  customRequest: (id: string) => ['ops', 'custom-request', id] as const,
 };
 
 export const useOpsMe = () =>
@@ -142,6 +148,36 @@ export const useCompleteFollowUp = () => {
       toast.success('Follow-up done');
     },
     onError: (err) => toast.error(errorMessage(err, 'Could not update the follow-up')),
+  });
+};
+
+/** Custom gift requests waiting for a goods cost ('open'), or every one. */
+export const useOpsCustomRequests = (scope: 'open' | 'all', page: number, enabled = true) =>
+  useQuery<Paged<OpsCustomRequest>>({
+    queryKey: opsKeys.customRequests(scope, page),
+    queryFn: () => api.get('/api/v1/ops/custom-requests', { params: { scope, page } }).then((r) => r.data.data),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+export const useOpsCustomRequest = (id: string) =>
+  useQuery<OpsCustomRequestDetail>({
+    queryKey: opsKeys.customRequest(id),
+    queryFn: () => get(`/api/v1/ops/custom-requests/${id}`),
+    enabled: !!id,
+  });
+
+export const useProposeCustomCost = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProposeCustomCostInput) =>
+      api.post(`/api/v1/ops/custom-requests/${id}/cost-proposals`, body).then((r) => r.data.data as CustomCostProposalView),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['ops', 'custom-request', id] });
+      qc.invalidateQueries({ queryKey: ['ops', 'custom-requests'] });
+      toast.success('Cost sent to head office');
+    },
+    onError: (err) => toast.error(errorMessage(err, 'Could not send the cost')),
   });
 };
 

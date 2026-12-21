@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ClipboardList, Flag, Inbox, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, UserPlus, X } from 'lucide-react';
+import { ClipboardList, Flag, Gift, Inbox, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, UserPlus, X } from 'lucide-react';
 import { StaffPermission, hasStaffPermission, type OpsMe } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -13,12 +13,13 @@ import { useOpsMe } from '@/hooks/use-ops';
 import { STAFF_PROFILE_PATH } from '@/lib/auth-redirect';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { href: string; label: string; icon: typeof Gift; permission?: StaffPermission }[] = [
   { href: '/ops', label: 'Today', icon: LayoutDashboard },
   { href: '/ops/orders', label: 'Orders', icon: ClipboardList },
   { href: '/ops/applications', label: 'Applications', icon: UserPlus },
   { href: '/ops/partners', label: 'Partners', icon: Store },
   { href: '/ops/requests', label: 'Requests', icon: Inbox },
+  { href: '/ops/custom-requests', label: 'Custom requests', icon: Gift, permission: StaffPermission.CUSTOM_COST_PROPOSE },
   { href: '/ops/coverage', label: 'Coverage', icon: Map },
   { href: '/ops/flags', label: 'Flags', icon: Flag },
 ];
@@ -87,7 +88,9 @@ export default function OpsClientLayout({ children }: { children: React.ReactNod
         <span className="text-muted-foreground text-sm font-semibold">{me?.title ?? 'Ops'}</span>
       </div>
       <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4">
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter(
+          (item) => !item.permission || (me && hasStaffPermission({ role: me.role, staffPermissions: me.permissions }, item.permission)),
+        ).map((item) => (
           // No prefetch, for the same reason as the admin sidebar (single-use refresh token).
           <Link key={item.href} href={item.href} prefetch={false} onClick={() => setOpen(false)} className={linkClass(item.href)}>
             <item.icon className="h-4 w-4" />
