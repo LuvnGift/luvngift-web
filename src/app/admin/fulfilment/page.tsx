@@ -13,6 +13,7 @@ import {
 } from '@/hooks/use-admin';
 import { shortDate } from '../subscriptions/labels';
 import { adminOrderHref } from '@/lib/admin-order-sections';
+import { OpenFlagsCard } from '@/components/ops/open-flags-card';
 
 const HORIZONS = [7, 14, 31];
 
@@ -60,6 +61,7 @@ export default function FulfilmentBoardPage() {
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
       ) : (
         <div className={`space-y-6 ${isFetching ? 'opacity-70' : ''}`}>
+          <OpenFlagsCard />
           <Problems board={data} />
           <VendorLists board={data} />
           <Upcoming board={data} />

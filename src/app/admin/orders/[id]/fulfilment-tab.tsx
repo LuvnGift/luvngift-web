@@ -11,6 +11,7 @@ import { Store, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { heldReasonFrom } from '@/lib/admin-order-next-step';
 import { DeliveryProofSection } from '../delivery-proof-section';
+import { OrderOpsNotes } from '../order-ops-notes';
 import { assignBlock } from '../order-badges';
 import { BandLine, PartnerProgressSection } from '../partners-section';
 import { SubscriptionBoxSection } from '../subscription-box-section';
@@ -59,6 +60,8 @@ export function FulfilmentTab({ order, onAssign }: { order: any; onAssign: () =>
       <Block><SubscriptionBoxSection order={order} /></Block>
       <Block><DeliveryProofSection order={order} /></Block>
       <Block><PartnerProgressSection orderId={order.id} /></Block>
+      {/* Notes and flags from the Head of Partner Network. */}
+      <Block><OrderOpsNotes orderId={order.id} /></Block>
     </div>
   );
 }
