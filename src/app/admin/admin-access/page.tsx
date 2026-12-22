@@ -299,6 +299,11 @@ export default function AdminAccessPage() {
                   ) : (
                     <div className="flex gap-2">
                       {admin.role === 'STAFF' && editingId !== admin.id && (
+                        <Button asChild variant="ghost" size="sm">
+                          <Link href="/admin/staff-commission">Commission</Link>
+                        </Button>
+                      )}
+                      {admin.role === 'STAFF' && editingId !== admin.id && (
                         <Button variant="outline" size="sm" onClick={() => setEditingId(admin.id)}>
                           Edit access
                         </Button>
