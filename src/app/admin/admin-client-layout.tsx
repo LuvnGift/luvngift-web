@@ -29,6 +29,7 @@ import {
   UserCog,
   Compass,
   Inbox,
+  HandCoins,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ const NAV_ITEMS = [
   { href: '/admin/vendors', label: 'Partners', icon: Store },
   { href: '/admin/partner-requests', label: 'Partner Requests', icon: Inbox },
   { href: '/admin/payouts', label: 'Payouts', icon: Banknote },
+  { href: '/admin/staff-commission', label: 'Staff commission', icon: HandCoins },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/chat', label: 'Support Chat', icon: MessageSquare },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },

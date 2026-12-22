@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ClipboardList, Flag, Gift, Inbox, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, UserPlus, X } from 'lucide-react';
+import { ClipboardList, Flag, Gift, HandCoins, Inbox, LayoutDashboard, LogOut, Map, Menu, ShieldAlert, Store, UserCog, UserPlus, X } from 'lucide-react';
 import { StaffPermission, hasStaffPermission, type OpsMe } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -22,6 +22,7 @@ const NAV_ITEMS: { href: string; label: string; icon: typeof Gift; permission?: 
   { href: '/ops/custom-requests', label: 'Custom requests', icon: Gift, permission: StaffPermission.CUSTOM_COST_PROPOSE },
   { href: '/ops/coverage', label: 'Coverage', icon: Map },
   { href: '/ops/flags', label: 'Flags', icon: Flag },
+  { href: '/ops/commission', label: 'Commission', icon: HandCoins },
 ];
 
 /** True when this account may see the dashboard at all (OPS_VIEW). */
