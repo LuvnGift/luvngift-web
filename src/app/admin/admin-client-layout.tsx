@@ -27,6 +27,9 @@ import {
   ClipboardList,
   Banknote,
   UserCog,
+  Compass,
+  Inbox,
+  HandCoins,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -36,6 +39,7 @@ import { ADMIN_PROFILE_PATH } from '@/lib/auth-redirect';
 import { useAdminOrderActivity } from '@/hooks/use-order-live';
 import { useAdminChatAlerts } from '@/hooks/use-admin-chat-live';
 import { adminOrderHref } from '@/lib/admin-order-sections';
+import { usePendingPartnerRequestCount } from '@/hooks/use-partner-requests';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -47,14 +51,18 @@ const NAV_ITEMS = [
   { href: '/admin/subscription-plans', label: 'Plans', icon: Repeat },
   { href: '/admin/catalogue', label: 'Catalogue', icon: ShoppingBasket },
   { href: '/admin/vendors', label: 'Partners', icon: Store },
+  { href: '/admin/partner-requests', label: 'Partner Requests', icon: Inbox },
   { href: '/admin/payouts', label: 'Payouts', icon: Banknote },
+  { href: '/admin/staff-commission', label: 'Staff commission', icon: HandCoins },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/chat', label: 'Support Chat', icon: MessageSquare },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
   { href: '/admin/careers', label: 'Careers', icon: Briefcase },
   { href: '/admin/roadmap', label: 'Roadmap', icon: Map },
-  { href: '/admin/admin-access', label: 'Admin Access', icon: ShieldCheck },
+  { href: '/admin/admin-access', label: 'Team Access', icon: ShieldCheck },
+  // What staff see (the ops dashboard); admins can open it too.
+  { href: '/ops', label: 'Ops View', icon: Compass },
   { href: '/admin/maintenance', label: 'Maintenance', icon: Wrench },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
@@ -75,6 +83,7 @@ export default function AdminClientLayout({ children }: { children: React.ReactN
   );
   useAdminChatAlerts(openChat, pathname.startsWith('/admin/chat'));
   const { mutate: logout } = useLogout();
+  const { data: pendingRequests = 0 } = usePendingPartnerRequestCount();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isActive = (href: string) =>
@@ -108,6 +117,11 @@ export default function AdminClientLayout({ children }: { children: React.ReactN
           >
             <item.icon className="h-4 w-4" />
             {item.label}
+            {item.href === '/admin/partner-requests' && pendingRequests > 0 && (
+              <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                {pendingRequests}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
