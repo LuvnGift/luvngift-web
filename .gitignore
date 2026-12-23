@@ -2,7 +2,7 @@ node_modules/
 .next/
 .env
 .env.local
-coverage/
+/coverage/
 
 # TypeScript incremental build cache — rewritten by every tsc run, never source
 *.tsbuildinfo
