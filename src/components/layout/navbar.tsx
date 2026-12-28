@@ -22,7 +22,7 @@ import { homeForRole } from '@/lib/auth-redirect';
 const customerLinks = [
   { href: '/', label: 'Home', icon: Home, protected: false },
   { href: '/occasions', label: 'Occasions', icon: Gift, protected: false },
-  { href: '/subscriptions', label: 'Monthly Gifting', icon: Repeat, protected: false },
+  { href: '/subscriptions', label: 'Recurring Gifting', icon: Repeat, protected: false },
   { href: '/custom', label: 'Custom Gift', icon: Package, protected: false },
   { href: '/orders', label: 'My Orders', icon: Package, protected: true },
   { href: '/account/subscriptions', label: 'My Subscriptions', icon: CalendarHeart, protected: true },
