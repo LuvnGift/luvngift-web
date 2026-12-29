@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Stars } from '@/components/reviews/stars';
 import { useSetReviewFeatured, useSetReviewReply, useSetReviewStatus } from '@/hooks/use-admin';
+import { adminOrderHref } from '@/lib/admin-order-sections';
 
 const KIND_LABEL = { BUNDLE: 'Bundle', SUBSCRIPTION: 'Subscription', CUSTOM: 'Custom gift' } as const;
 
@@ -53,7 +54,7 @@ export function ReviewModerationCard({ review }: { review: AdminReview }) {
             {customer && ` · ${customer}`} · {review.customer.email}
           </p>
           <p>
-            <Link href={`/admin/orders?order=${review.orderId}`} className="underline-offset-2 hover:underline">
+            <Link href={adminOrderHref(review.orderId)} className="underline-offset-2 hover:underline">
               Order {shortId(review.orderId)}
             </Link>
             {' · '}

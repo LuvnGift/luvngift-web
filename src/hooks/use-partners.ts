@@ -120,6 +120,8 @@ export interface OrderFulfilment {
   ratings: { vendorId: string; punctuality: number; quality: number; communication: number; packaging: number | null; note: string | null }[];
   /** Approved partners covering the recipient's state, best score first. */
   candidates: Candidate[];
+  /** A custom gift's goods cost proposed by the Head of Partner Network (kobo), or null. */
+  proposedGoodsNgn: number | null;
 }
 
 export const nairaLabel = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;

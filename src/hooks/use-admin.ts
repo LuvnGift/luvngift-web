@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
-import type { OrderConversation } from '@luvngift/shared';
+import type { OrderConversation, StaffPermission } from '@luvngift/shared';
 import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
+
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
-import type { SubscriptionInterval as Interval } from '@luvngift/shared';
+import type { PlanKind, SubscriptionInterval as Interval } from '@luvngift/shared';
 import type { input } from 'zod';
 import type { BundleEditRules, BundleLine, BundlePricingBody, CreateJobInput, CreateRoadmapItemInput, IssueRefundInput, PlanContentsInput, PlanPricingInput as SharedPlanPricingInput, UpdatePlanInput, createItemSchema, createJobSchema, createPlanSchema, createVendorSchema } from '@luvngift/shared';
 // The pricing responses are declared once, in @luvngift/shared, and the API
@@ -20,6 +21,11 @@ import type {
   StackSplit,
   SubscriptionRules,
 } from '@luvngift/shared';
+
+/** The body of PATCH /admin/users/:id/role (shared `updateUserAccessSchema`). */
+export type UserAccessChange =
+  | { role: 'CUSTOMER' | 'ADMIN' }
+  | { role: 'STAFF'; permissions: StaffPermission[]; title: string };
 export type { BundlePricingPreview, PricedCurrency, PricingPreview, StackQuote, StackSplit, SubscriptionRules };
 
 // ---------- Metrics ----------
@@ -215,9 +221,11 @@ export interface AdminUser {
   id: string;
   username: string;
   email: string;
-  role?: 'ADMIN' | 'CUSTOMER';
+  role?: 'ADMIN' | 'CUSTOMER' | 'STAFF';
   emailVerified: boolean;
   twoFactorEnabled?: boolean;
+  staffPermissions?: StaffPermission[];
+  staffTitle?: string | null;
   createdAt: string;
 }
 
@@ -240,7 +248,7 @@ export const useLookupUserByEmail = () =>
   });
 
 /**
- * Promote to ADMIN or demote to CUSTOMER.
+ * Grant admin or staff access, or return an account to CUSTOMER.
  *
  * The API refuses self-demotion and removing the last admin; both would lock
  * everyone out of the dashboard. Surface its message rather than a generic one,
@@ -249,19 +257,19 @@ export const useLookupUserByEmail = () =>
 export const useUpdateUserRole = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: 'ADMIN' | 'CUSTOMER' }) =>
-      api.patch(`/api/v1/admin/users/${id}/role`, { role }).then((r) => r.data.data),
+    mutationFn: ({ id, ...access }: { id: string } & UserAccessChange) =>
+      api.patch(`/api/v1/admin/users/${id}/role`, access).then((r) => r.data.data),
     onSuccess: (user) => {
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
       qc.invalidateQueries({ queryKey: ['admin', 'admins'] });
-      toast.success(
-        user.role === 'ADMIN'
-          ? `${user.username} is now an admin`
-          : `${user.username} is no longer an admin`,
-      );
+      const message =
+        user.role === 'ADMIN' ? `${user.username} is now an admin`
+        : user.role === 'STAFF' ? `${user.username} now has staff access as ${user.staffTitle}`
+        : `${user.username} no longer has team access`;
+      toast.success(message);
     },
     onError: (err: any) =>
-      toast.error(err?.response?.data?.error?.message ?? 'Could not change that user’s role'),
+      toast.error(err?.response?.data?.error?.message ?? 'Could not change that user’s access'),
   });
 };
 
@@ -412,6 +420,21 @@ export const useDeleteOccasion = () => {
 };
 
 // ---------- Bundles ----------
+/** Every bundle, page by page: for pickers that must offer all of them. */
+export const useAllAdminBundles = () =>
+  useQuery({
+    queryKey: ['admin', 'bundles', 'all'],
+    queryFn: async () => {
+      const all: any[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const { data, meta } = (await api.get('/api/v1/admin/bundles', { params: { page, limit: 100 } })).data.data;
+        all.push(...data);
+        if (page >= meta.totalPages) break;
+      }
+      return all;
+    },
+  });
+
 export const useAdminBundles = (page = 1, limit = 20, search = '') =>
   useQuery({
     queryKey: ['admin', 'bundles', page, limit, search],
@@ -865,6 +888,8 @@ export interface PlanPrice {
   /** ANNUAL: `amount` is a year of deliveries at this cadence. */
   billing?: 'PER_DELIVERY' | 'ANNUAL';
   discountBps?: number | null;
+  /** ANNUAL: the platform share one delivery keeps once the discount is off. */
+  keptAfterDiscountBps?: number | null;
 }
 
 /** What POST /admin/subscription-plans/:id/basket-reprice reports. */
@@ -939,18 +964,34 @@ export const useAdminPlans = (page = 1, limit = 50) =>
         .then((r) => r.data.data),
   });
 
+/**
+ * Creating or publishing a plan makes one Stripe price per cadence, currency
+ * and billing (up to 18), so it can outlast the default 20s. A timeout there
+ * told admin "Failed" for a plan the API went on to create.
+ */
+const PLAN_PUBLISH_TIMEOUT_MS = 90_000;
+
+/** No response at all: the server may still have finished the work. */
+const planNoAnswer = (what: string) =>
+  `No answer from the server. It may still have ${what}: check the plans list before trying again.`;
+
 export const useCreatePlan = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: PlanInput) =>
-      api.post('/api/v1/admin/subscription-plans', data).then((r) => r.data.data),
+      api
+        .post('/api/v1/admin/subscription-plans', data, { timeout: PLAN_PUBLISH_TIMEOUT_MS })
+        .then((r) => r.data.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
       qc.invalidateQueries({ queryKey: ['subscriptions', 'plans'] });
       toast.success('Plan created — Stripe product and prices set up');
     },
-    onError: (err: any) =>
-      toast.error(err?.response?.data?.error?.message ?? 'Failed to create plan'),
+    onError: (err: any) => {
+      // Refresh either way, so a plan created despite the error shows up.
+      qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
+      toast.error(err?.response?.data?.error?.message ?? planNoAnswer('created the plan'));
+    },
   });
 };
 
@@ -976,7 +1017,9 @@ export const usePublishPlanPricing = () => {
   return useMutation({
     mutationFn: ({ planId, ...input }: PlanPricingInput & { planId: string }) =>
       api
-        .post(`/api/v1/admin/subscription-plans/${planId}/pricing`, input)
+        .post(`/api/v1/admin/subscription-plans/${planId}/pricing`, input, {
+          timeout: PLAN_PUBLISH_TIMEOUT_MS,
+        })
         .then((r) => r.data.data as { created: number; scheduled: number }),
     onSuccess: ({ created, scheduled }) => {
       qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
@@ -986,8 +1029,10 @@ export const usePublishPlanPricing = () => {
         `Pricing published: ${created} new price${created === 1 ? '' : 's'}, ${scheduled} change${scheduled === 1 ? '' : 's'} scheduled.`,
       );
     },
-    onError: (err: any) =>
-      toast.error(err?.response?.data?.error?.message ?? 'Could not publish pricing'),
+    onError: (err: any) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
+      toast.error(err?.response?.data?.error?.message ?? planNoAnswer('published the pricing'));
+    },
   });
 };
 
@@ -1037,9 +1082,11 @@ export interface AdminSubscriptionRow {
   currentPeriodEnd: string | null;
   /** First charge of a subscription booked to start later; null once charging or if it started at once. */
   startsAt?: string | null;
+  /** Per delivery, or paid a year at a time. */
+  billing?: 'PER_DELIVERY' | 'ANNUAL';
   createdAt: string;
   user: { id: string; email: string; firstName: string | null; lastName: string | null };
-  plan: { id: string; name: string; isActive: boolean };
+  plan: { id: string; name: string; isActive: boolean; kind?: PlanKind };
   vendor: { id: string; name: string; isActive: boolean; status: string } | null;
   address: { recipientName: string; city: string; state: string };
   _count: { items: number; orders: number };
@@ -1060,6 +1107,20 @@ export interface AdminSubscriptionFilters {
   /** A vendor id, or 'none'. */
   vendorId?: string;
   q?: string;
+  billing?: 'PER_DELIVERY' | 'ANNUAL';
+  kind?: PlanKind;
+  /** Only subscriptions whose first charge is still to come. */
+  notStarted?: boolean;
+}
+
+/** Headline counts across all subscriptions, whatever the filters. */
+export interface AdminSubscriptionSummary {
+  active: number;
+  pastDue: number;
+  paused: number;
+  notStarted: number;
+  ending: number;
+  annual: number;
 }
 
 export interface AdminSubscriptionCycle {
@@ -1128,7 +1189,7 @@ export interface AdminSubscriptionDetail extends Omit<AdminSubscriptionRow, 'use
 export type AdminSubscriptionAction = 'SKIP' | 'UNSKIP' | 'PAUSE' | 'RESUME' | 'CANCEL' | 'UNCANCEL';
 
 export const useAdminSubscriptions = (filters: AdminSubscriptionFilters) =>
-  useQuery<{ data: AdminSubscriptionRow[]; meta: PaginationMeta }>({
+  useQuery<{ data: AdminSubscriptionRow[]; meta: PaginationMeta; summary?: AdminSubscriptionSummary }>({
     queryKey: ['admin', 'subscriptions', filters],
     queryFn: () => api.get('/api/v1/admin/subscriptions', { params: filters }).then((r) => r.data.data),
     placeholderData: (prev) => prev,
@@ -1187,9 +1248,14 @@ export type FulfilmentProblemKind =
   | 'VENDOR_UNAVAILABLE'
   | 'NO_STANDING_VENDOR';
 
+/** What sort of order a problem is about; null for a forecast (no order yet). */
+export type FulfilmentOrderKind = 'BUNDLE' | 'CUSTOM' | 'SUBSCRIPTION';
+
 export interface ShoppingLine {
   name: string;
   quantity: number;
+  /** Not linked to a catalogue item (an older bundle line, or a substitution). */
+  unlinked?: boolean;
 }
 
 export interface FulfilmentBoard {
@@ -1201,7 +1267,10 @@ export interface FulfilmentBoard {
     planName: string;
     recipientName: string;
     destination: string;
+    /** When the delivery order is made: the charge, or (paidAhead) a paid year's next delivery. */
     billsAt: string;
+    /** The next delivery of a year already paid: nothing is charged at billsAt. */
+    paidAhead: boolean;
     deliveryFrom: string;
     dietaryFlags: string[];
     vendor: { id: string; name: string } | null;
@@ -1209,14 +1278,19 @@ export interface FulfilmentBoard {
     boxWarning: string | null;
     items: ShoppingLine[];
   }[];
+  /** Partners with work. Work with no partner is under problems instead. */
   vendors: {
-    vendor: { id: string; name: string } | null;
+    vendor: { id: string; name: string };
     upcomingCycles: number;
+    /** Accepted orders, custom gifts included. */
     openOrders: number;
+    /** Custom gifts are bought from the agreed brief, so their lines are not in the list. */
+    customGifts: number;
     shoppingList: ShoppingLine[];
   }[];
   problems: {
     kind: FulfilmentProblemKind;
+    orderKind: FulfilmentOrderKind | null;
     subscriptionId: string | null;
     orderId: string | null;
     reference: string | null;
@@ -1759,7 +1833,8 @@ export type MaintenanceTask =
   | 'points:expiry-reminders'
   | 'subscriptions:annual-deliveries'
   | 'reviews:request-emails'
-  | 'marketing:weekly-bundles';
+  | 'marketing:weekly-bundles'
+  | 'ops:follow-up-digest';
 
 export interface MaintenanceTaskStatus {
   task: MaintenanceTask;
@@ -1781,7 +1856,18 @@ export const useRunMaintenance = () => {
     mutationFn: ({ task, dryRun }: { task: MaintenanceTask; dryRun?: boolean }) =>
       api
         .post(`/api/v1/admin/maintenance/${encodeURIComponent(task)}/run`, null, { params: dryRun ? { dryRun: 'true' } : {} })
-        .then((r) => r.data.data as { task: MaintenanceTask; dryRun: boolean; ranAt: string; result: unknown }),
+        .then(
+          (r) =>
+            r.data.data as {
+              task: MaintenanceTask;
+              dryRun: boolean;
+              ranAt: string;
+              /** A long task (the weekly email) is queued, not run in the request. */
+              queued?: boolean;
+              alreadyQueued?: boolean;
+              result: unknown;
+            },
+        ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'maintenance'] }),
     onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'The task failed'),
   });

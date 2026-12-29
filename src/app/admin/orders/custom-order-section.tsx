@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Send, Tag } from 'lucide-react';
+import { Send, Tag, Wallet } from 'lucide-react';
 import {
   useAdminOrderConversation,
   useAdminSendOrderMessage,
@@ -21,6 +21,7 @@ import {
   customOrderStatusBlock as sharedStatusBlock,
   formatMoney,
   taxOn,
+  type AdminCostProposal,
   type CustomOrderQuote,
   type OrderConversation,
   type QuoteStatus,
@@ -78,6 +79,7 @@ export function CustomOrderSection({ order, onChangeStatus }: Props) {
       </div>
 
       {!closed && <AdminComposer orderId={order.id} />}
+      {!canQuote && conversation.costProposal && <CostProposalCard proposal={conversation.costProposal} />}
       {canQuote && <QuoteForm order={order} conversation={conversation} />}
       {onChangeStatus && <RequestStatusActions status={order.status} onChangeStatus={onChangeStatus} />}
     </div>
@@ -211,6 +213,12 @@ function QuoteForm({
         <Tag className="h-4 w-4" />
         {quoteFormTitle(conversation, replacing)}
       </p>
+      {conversation.costProposal && (
+        <CostProposalCard
+          proposal={conversation.costProposal}
+          onUse={(subtotal) => set({ priceMajor: (subtotal / 100).toFixed(2) })}
+        />
+      )}
       <FloatingInput
         id="quote-price"
         label={`Price before tax (${order.currency})`}
@@ -279,4 +287,42 @@ function previewText(
   if (rate === 0) return `Customer will see ${formatMoney(subtotal, currency)} (no tax for this buyer)`;
   const total = subtotal + taxOn(subtotal, rate);
   return `Customer will see ${formatMoney(total, currency)} incl. ${tax!.label}`;
+}
+
+const naira = (kobo: number) => formatMoney(kobo, 'NGN');
+
+/**
+ * The Head of Partner Network's cost of the goods, and the price it would make
+ * on the same cost stack as a bundle (Settings defaults for packaging and
+ * platform share, today's HIGH band fee and rate). A suggestion only: the
+ * quote is still yours to send.
+ */
+function CostProposalCard({ proposal, onUse }: { proposal: AdminCostProposal; onUse?: (subtotal: number) => void }) {
+  const price = proposal.suggestedSubtotal;
+  return (
+    <div className="space-y-1.5 rounded-md border bg-background p-3 text-sm">
+      <p className="flex items-center gap-1.5 font-medium">
+        <Wallet className="h-4 w-4" /> Goods cost proposed: {naira(proposal.goodsNgn)}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        By {proposal.createdByName} · {new Date(proposal.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+        {proposal.suggestedPartner && ` · suggests ${proposal.suggestedPartner.name}`}
+      </p>
+      {proposal.note && <p className="whitespace-pre-wrap text-xs">{proposal.note}</p>}
+      {price !== null ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p className="text-xs text-muted-foreground">
+            At the Settings defaults this prices at {formatMoney(price, proposal.currency)} before tax.
+          </p>
+          {onUse && (
+            <Button size="sm" variant="outline" onClick={() => onUse(price)}>
+              Use this price
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-amber-700">No price could be worked out from it right now (exchange rate or settings). Price it by hand.</p>
+      )}
+    </div>
+  );
 }

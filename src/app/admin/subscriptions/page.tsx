@@ -13,11 +13,21 @@ import {
   useAdminPlans,
   useVendors,
   type AdminSubscriptionFilters,
+  type AdminSubscriptionRow,
+  type AdminSubscriptionSummary,
+  type PlanKind,
   type SubscriptionStatus,
 } from '@/hooks/use-admin';
 import { STATUS_LABEL, StatusPill, NotePill, cadenceLabel, personName, shortDate } from './labels';
+import { notStarted } from './[id]/subscription-actions';
 
 const STATUSES: SubscriptionStatus[] = ['ACTIVE', 'PAST_DUE', 'PAUSED', 'CANCELLED'];
+const KIND_LABEL: Record<PlanKind, string> = {
+  CURATED: 'Curated box',
+  BASKET: 'Basket',
+  ALLOWANCE: 'Allowance (retired type)',
+};
+const FILTER_KEYS = ['status', 'planId', 'vendorId', 'q', 'billing', 'kind', 'notStarted'] as const;
 const PAGE_SIZE = 25;
 const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
 
@@ -40,11 +50,14 @@ function useFilters(): [AdminSubscriptionFilters, (next: Partial<AdminSubscripti
     planId: params.get('planId') || undefined,
     vendorId: params.get('vendorId') || undefined,
     q: params.get('q') || undefined,
+    billing: (params.get('billing') as AdminSubscriptionFilters['billing']) || undefined,
+    kind: (params.get('kind') as PlanKind) || undefined,
+    notStarted: params.get('notStarted') === 'true' || undefined,
   };
   const update = (next: Partial<AdminSubscriptionFilters>) => {
     const merged = { ...filters, page: 1, ...next };
     const query = new URLSearchParams();
-    for (const key of ['status', 'planId', 'vendorId', 'q'] as const) {
+    for (const key of FILTER_KEYS) {
       if (merged[key]) query.set(key, String(merged[key]));
     }
     if (merged.page && merged.page > 1) query.set('page', String(merged.page));
@@ -70,6 +83,7 @@ function SubscriptionsList() {
         </p>
       </div>
 
+      {data?.summary && <Summary summary={data.summary} onPick={(f) => setFilters({ ...CLEARED, ...f })} />}
       <Filters filters={filters} onChange={setFilters} />
 
       {isLoading ? (
@@ -88,6 +102,8 @@ function SubscriptionsList() {
                     <p className="font-medium flex items-center gap-2 flex-wrap">
                       {personName(s.user)}
                       <StatusPill status={s.status} />
+                      {notStarted(s) && <NotePill>Starts {shortDate(s.startsAt!)}</NotePill>}
+                      {s.billing === 'ANNUAL' && <NotePill>Paid yearly</NotePill>}
                       {s.skipNextCycle && <NotePill>Skipping next</NotePill>}
                       {s.cancelAtPeriodEnd && <NotePill tone="red">Ends {shortDate(s.currentPeriodEnd)}</NotePill>}
                       {!s.plan.isActive && <NotePill>Retired plan</NotePill>}
@@ -109,12 +125,15 @@ function SubscriptionsList() {
                   </div>
                   <div className="text-right text-sm shrink-0">
                     {s.amount !== null && (
-                      <p className="font-medium">{formatCurrency(s.amount, s.currency as Currency)}</p>
+                      <p className="font-medium">
+                        {formatCurrency(s.amount, s.currency as Currency)}
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {s.billing === 'ANNUAL' ? ' / year' : ' / delivery'}
+                        </span>
+                      </p>
                     )}
                     {s.status === 'ACTIVE' && !s.cancelAtPeriodEnd && (
-                      <p className="text-xs text-muted-foreground">
-                        {s.skipNextCycle ? 'Resumes' : 'Next charge'} {shortDate(s.currentPeriodEnd)}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{chargeLine(s)}</p>
                     )}
                   </div>
                 </div>
@@ -139,6 +158,56 @@ function SubscriptionsList() {
             </Button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** What happens to this subscription's money next, in words. */
+function chargeLine(s: AdminSubscriptionRow): string {
+  if (notStarted(s)) return `First charge ${shortDate(s.startsAt!)}`;
+  if (s.billing === 'ANNUAL') return `Renews ${shortDate(s.currentPeriodEnd)}`;
+  return `${s.skipNextCycle ? 'Resumes' : 'Next charge'} ${shortDate(s.currentPeriodEnd)}`;
+}
+
+/** Every filter off, so a summary tile shows exactly what it counts. */
+const CLEARED: Partial<AdminSubscriptionFilters> = {
+  status: undefined, planId: undefined, vendorId: undefined, q: undefined,
+  billing: undefined, kind: undefined, notStarted: undefined,
+};
+
+/** Headline counts across all subscriptions; each opens the matching list. */
+function Summary({
+  summary,
+  onPick,
+}: {
+  summary: AdminSubscriptionSummary;
+  onPick: (f: Partial<AdminSubscriptionFilters>) => void;
+}) {
+  const tiles: [string, number, Partial<AdminSubscriptionFilters>, string?][] = [
+    ['Active', summary.active, { status: 'ACTIVE' }],
+    ['Payment failing', summary.pastDue, { status: 'PAST_DUE' }, summary.pastDue ? 'text-red-700' : undefined],
+    ['Paused', summary.paused, { status: 'PAUSED' }],
+    ['Starting later', summary.notStarted, { notStarted: true }],
+    ['Paid yearly', summary.annual, { billing: 'ANNUAL' }],
+  ];
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {tiles.map(([label, value, filter, tone]) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => onPick(filter)}
+          className="rounded-lg border p-3 text-left hover:bg-muted/50"
+        >
+          <p className={`text-xl font-semibold ${tone ?? ''}`}>{value}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </button>
+      ))}
+      {summary.ending > 0 && (
+        <p className="col-span-full text-xs text-muted-foreground">
+          {summary.ending} subscription{summary.ending === 1 ? '' : 's'} will end at the close of the current period.
+        </p>
       )}
     </div>
   );
@@ -206,6 +275,33 @@ function Filters({
           <option key={v.id} value={v.id}>{v.name}</option>
         ))}
       </select>
+      <select
+        className={selectClass}
+        value={filters.billing ?? ''}
+        onChange={(e) => onChange({ billing: (e.target.value as AdminSubscriptionFilters['billing']) || undefined })}
+        aria-label="Billing"
+      >
+        <option value="">Any billing</option>
+        <option value="PER_DELIVERY">Per delivery</option>
+        <option value="ANNUAL">Paid yearly</option>
+      </select>
+      <select
+        className={selectClass}
+        value={filters.kind ?? ''}
+        onChange={(e) => onChange({ kind: (e.target.value as PlanKind) || undefined })}
+        aria-label="Plan type"
+      >
+        <option value="">Any plan type</option>
+        {(Object.keys(KIND_LABEL) as PlanKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+      </select>
+      <label className="flex items-center gap-1.5 text-sm">
+        <input
+          type="checkbox"
+          checked={Boolean(filters.notStarted)}
+          onChange={(e) => onChange({ notStarted: e.target.checked || undefined })}
+        />
+        Starting later
+      </label>
     </div>
   );
 }

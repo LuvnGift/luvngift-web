@@ -113,7 +113,7 @@ describe('where sign-in leads', () => {
     expect(postSignInPath(null, 'ADMIN', NOW)).toBe('/admin');
     expect(readPendingCheckout(NOW)).toBeNull();
     savePendingCheckout(bundle, NOW);
-    expect(postSignInPath(null, 'STAFF', NOW)).toBe('/');
+    expect(postSignInPath(null, 'STAFF', NOW)).toBe('/ops');
     expect(readPendingCheckout(NOW)).toBeNull();
   });
 

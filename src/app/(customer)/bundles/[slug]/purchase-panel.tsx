@@ -13,7 +13,7 @@ import { CheckoutElements } from '@/components/checkout/checkout-elements';
 import { BillingAddressForm } from '@/components/checkout/billing-address-form';
 import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
-import { formatCurrency, formatMoney } from '@luvngift/shared';
+import { formatCurrency, formatDeliveryRange, formatMoney } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
@@ -69,12 +69,30 @@ const recipientSchema = z.object({
   city: z.string().min(2, 'City is required'),
   state: z.string().min(2, 'State is required'),
   personalMessage: z.string().max(500).optional(),
+  /** YYYY-MM-DD from the date input; '' = no preference. */
+  deliveryDate: z
+    .string()
+    .optional()
+    .refine((d) => !d || d >= localToday(), 'Choose today or a later date'),
 });
+
+/** Today in the buyer's own calendar, as a date input reads it. */
+function localToday(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+/**
+ * The API takes an ISO datetime. Noon UTC keeps the same calendar day wherever
+ * it is displayed (midnight UTC reads as the day before in Canada and the US).
+ */
+const toPreferredDate = (day: string) => `${day}T12:00:00.000Z`;
 
 type RecipientForm = z.infer<typeof recipientSchema>;
 
 interface Props {
-  bundle: Bundle;
+  /** `deliveryWindowDays` is embedded by the API on the bundle read. */
+  bundle: Bundle & { deliveryWindowDays?: number };
 }
 
 type CheckoutStep = 'billing' | 'recipient' | 'payment';
@@ -185,6 +203,7 @@ function CheckoutPanel({ bundle }: Props) {
           // A customised bundle goes with the price the buyer was shown; the API refuses it if that moved.
           ...editFields.fields,
           ...payload,
+          ...(data.deliveryDate ? { preferredDeliveryDate: toPreferredDate(data.deliveryDate) } : {}),
           ...(usePointsOnOrder && canUsePoints ? { redeemPoints: points!.balance } : {}),
         } as Parameters<typeof createOrder>[0]);
         setOrder(targetOrder);
@@ -351,6 +370,30 @@ function CheckoutPanel({ bundle }: Props) {
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </FloatingSelect>
+              </div>
+
+              <div>
+                <FloatingInput
+                  id="deliveryDate"
+                  label="Preferred delivery date (optional)"
+                  type="date"
+                  min={localToday()}
+                  // Sent once, when the order is created: going back from payment cannot change it.
+                  disabled={!!order}
+                  error={errors.deliveryDate?.message}
+                  {...register('deliveryDate')}
+                />
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {bundle.estimatedDeliveryDays > 0 && (
+                    <>
+                      Delivery for this bundle takes{' '}
+                      {formatDeliveryRange(bundle.estimatedDeliveryDays, bundle.deliveryWindowDays ?? 0)} from
+                      your order.{' '}
+                    </>
+                  )}
+                  We&apos;ll do our best to deliver on the date you choose, as long as it allows for
+                  that delivery time.
+                </p>
               </div>
 
               <FloatingTextarea

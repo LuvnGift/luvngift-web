@@ -1,4 +1,4 @@
-import { isInSection, safeNextPath } from './auth-redirect';
+import { homeForRole, isInSection, safeNextPath } from './auth-redirect';
 import { clearPendingCheckout, readPendingCheckout } from './pending-checkout';
 
 /**
@@ -35,7 +35,7 @@ export function postSignInPath(
   now = Date.now(),
 ): string {
   const isCustomer = role === 'CUSTOMER';
-  const fallback = role === 'ADMIN' ? '/admin' : '/';
+  const fallback = homeForRole(role);
   if (!isCustomer) clearPendingCheckout();
 
   const explicit = safeNextPath(redirectParam, '');
