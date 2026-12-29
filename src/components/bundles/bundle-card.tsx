@@ -7,7 +7,8 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
-import { formatCurrency } from '@luvngift/shared';
+import { formatCurrency, salePrice } from '@luvngift/shared';
+import { SaleBadge, WasPrice, useLiveSale } from '@/components/bundles/sale-price';
 import type { Bundle } from '@luvngift/shared';
 import { formatDeliveryRange } from '@luvngift/shared';
 import { RatingSummary } from '@/components/reviews/rating-summary';
@@ -21,7 +22,9 @@ interface BundleCardProps {
 
 export function BundleCard({ bundle }: BundleCardProps) {
   const { currency, convert, ready } = useUserCurrency();
-  const displayPrice = ready ? formatCurrency(convert(bundle.price), currency as any) : null;
+  const sale = useLiveSale(bundle.sale);
+  const money = (usdCents: number) => formatCurrency(convert(usdCents), currency as any);
+  const displayPrice = ready ? money(sale ? salePrice(bundle.price, sale.percent) : bundle.price) : null;
 
   return (
     // The whole card opens the bundle: the "View bundle" link stretches over it
@@ -42,6 +45,7 @@ export function BundleCard({ bundle }: BundleCardProps) {
       </div>
 
       <CardContent className="flex-1 p-4 space-y-2">
+        {sale && <SaleBadge sale={sale} />}
         <h3 className="font-semibold text-base leading-tight">{bundle.name}</h3>
         {/* Embedded by the API; nothing renders until a review is approved. */}
         <RatingSummary rating={bundle.rating} className="text-xs" />
@@ -79,8 +83,9 @@ export function BundleCard({ bundle }: BundleCardProps) {
 
       <CardFooter className="flex items-center justify-between p-4 pt-0">
         <span className="flex flex-col">
-          <span className="text-lg font-bold">
+          <span className="flex items-baseline gap-2 text-lg font-bold">
             {displayPrice ?? <span className="inline-block h-5 w-16 animate-pulse rounded bg-muted" />}
+            {sale && ready && <WasPrice text={money(bundle.price)} />}
           </span>
           {/* No delivery fee exists in the system — total is subtotal + tax.
               Saying so removes the buyer's main unanswered question at this

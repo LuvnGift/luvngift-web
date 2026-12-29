@@ -7,7 +7,7 @@ import { BundleItemsList } from './bundle-items-list';
 import { BundleGallery } from './bundle-gallery';
 import { FaqSection } from '@/components/seo/faq-section';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
-import { formatDeliveryRange } from '@luvngift/shared';
+import { formatDeliveryRange, isSaleLive, salePrice } from '@luvngift/shared';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import type { FAQ } from '@/content/faqs';
 import type { Bundle } from '@luvngift/shared';
@@ -97,8 +97,10 @@ export default async function BundleDetailPage({ params }: Props) {
   }
 
 
-  // priceValidUntil — Google recommends an explicit date on Offers; default to ~1 year out.
-  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+  // While a sale runs, the Offer is the sale price, valid until the sale ends
+  // (the cache is purged then). Otherwise Google wants an explicit date; ~1 year out.
+  const sale = isSaleLive(bundle.sale) ? bundle.sale! : null;
+  const priceValidUntil = (sale ? new Date(sale.endsAt) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000))
     .toISOString()
     .slice(0, 10);
 
@@ -122,7 +124,7 @@ export default async function BundleDetailPage({ params }: Props) {
       // wrong currency to Google for every bundle, understating each price by
       // the USD→CAD spread in rich results.
       priceCurrency: 'USD',
-      price: (bundle.price / 100).toFixed(2),
+      price: ((sale ? salePrice(bundle.price, sale.percent) : bundle.price) / 100).toFixed(2),
       priceValidUntil,
       availability: 'https://schema.org/InStock',
       url: `${BASE_URL}/bundles/${slug}`,

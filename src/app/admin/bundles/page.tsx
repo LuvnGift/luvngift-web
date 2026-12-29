@@ -35,7 +35,9 @@ import type { Bundle, Occasion } from '@luvngift/shared';
 
 // Local extension: the installed @luvngift/shared types may not yet include the
 // SEO fields. These come back from the API on the bundle record.
-type AdminBundle = Bundle & {
+type AdminBundle = Omit<Bundle, 'sale'> & {
+  /** The sale it is in right now (admin sees which one). */
+  sale?: { id: string; name: string; percent: number; endsAt: string } | null;
   seoBody?: string | null;
   faqs?: { question: string; answer: string }[] | null;
   /** Kobo. Null = a legacy bundle whose price was typed by hand. */
@@ -434,7 +436,17 @@ export default function AdminBundlesPage() {
                       key={bundle.id}
                       className="border-b last:border-0 hover:bg-muted/30 transition-colors"
                     >
-                      <td className="px-4 py-3 font-medium">{bundle.name}</td>
+                      <td className="px-4 py-3 font-medium">
+                        {bundle.name}
+                        {bundle.sale && (
+                          <a
+                            href={`/admin/sales?sale=${bundle.sale.id}`}
+                            className="ml-2 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 hover:underline"
+                          >
+                            {bundle.sale.name} · {bundle.sale.percent}% off
+                          </a>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {occasionMap.get(bundle.occasionId) ?? '—'}
                       </td>

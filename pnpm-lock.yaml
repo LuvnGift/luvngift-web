@@ -21,8 +21,8 @@ importers:
         specifier: ^3.9.0
         version: 3.10.0(react-hook-form@7.71.2(react@18.3.1))
       '@luvngift/shared':
-        specifier: 4.23.0
-        version: 4.23.0
+        specifier: 4.24.0
+        version: 4.24.0
       '@radix-ui/react-accordion':
         specifier: ^1.2.0
         version: 1.2.12(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -667,8 +667,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@luvngift/shared@4.23.0':
-    resolution: {integrity: sha512-66ibVFZxaMolXA89AHMtyQ/Hgq4I8+UhIMJKl8gXa1VXRAa7jXeA6EkYPaNGstOa2mzCQ6bi/1bgzkCaoRXo8Q==, tarball: https://npm.pkg.github.com/download/@LuvnGift/shared/4.23.0/bc5bd26e71d04dcefac2f55fa7cdb01497e92da6}
+  '@luvngift/shared@4.24.0':
+    resolution: {integrity: sha512-omifVFaCbZEnNSgNw8UtseJvy1KvEZ3SE6aePn8RLIo5NOzUAe/dZlt/XWghnruC2SA89x40o8QPb3fUSnpW9g==, tarball: https://npm.pkg.github.com/download/@LuvnGift/shared/4.24.0/cb175293e3ea69f5b6fd15a3338b555e263faf06}
     engines: {node: '>=20.0.0'}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
@@ -4579,7 +4579,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@luvngift/shared@4.23.0':
+  '@luvngift/shared@4.24.0':
     dependencies:
       zod: 3.25.76
 

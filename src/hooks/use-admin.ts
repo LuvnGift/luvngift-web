@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { OrderConversation, StaffPermission } from '@luvngift/shared';
 import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
 import type { AdminItemCategory, BoxCatalogueItem, CreateItemCategoryInput, ItemCategoryIcon, UpdateItemCategoryInput } from '@luvngift/shared';
+import type { AdminSale, CheckSaleInput, CreateSaleInput, SaleCheckResult, SaleStatus, UpdateSaleInput } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
 
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
@@ -1828,7 +1829,8 @@ export type MaintenanceTask =
   | 'reviews:request-emails'
   | 'marketing:weekly-bundles'
   | 'ops:follow-up-digest'
-  | 'payments:record-settlement';
+  | 'payments:record-settlement'
+  | 'sales:transitions';
 
 export interface MaintenanceTaskStatus {
   task: MaintenanceTask;
@@ -1864,5 +1866,92 @@ export const useRunMaintenance = () => {
         ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'maintenance'] }),
     onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'The task failed'),
+  });
+};
+
+// ─── Bundle sales ────────────────────────────────────────────────────────────
+
+const SALES_KEY = ['admin', 'sales'];
+
+/** A sale changes what every bundle list and page shows. */
+const invalidateSales = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: SALES_KEY });
+  qc.invalidateQueries({ queryKey: ['admin', 'bundles'] });
+};
+
+export const useAdminSales = (status?: SaleStatus, page = 1) =>
+  useQuery<{ data: AdminSale[]; meta: { total: number; totalPages: number } }>({
+    queryKey: [...SALES_KEY, 'list', status ?? 'all', page],
+    queryFn: () =>
+      api.get('/api/v1/admin/sales', { params: { status, page, limit: 20 } }).then((r) => r.data.data),
+  });
+
+export const useAdminSale = (id?: string | null) =>
+  useQuery<AdminSale>({
+    queryKey: [...SALES_KEY, 'detail', id],
+    queryFn: () => api.get(`/api/v1/admin/sales/${id}`).then((r) => r.data.data),
+    enabled: !!id,
+  });
+
+/** What a sale would do (sale prices and refusals), before it is saved. */
+export const useCheckSale = () =>
+  useMutation({
+    mutationFn: (input: CheckSaleInput) =>
+      api.post('/api/v1/admin/sales/check', input).then((r) => r.data.data as SaleCheckResult),
+  });
+
+export const useCreateSale = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateSaleInput) => api.post('/api/v1/admin/sales', input).then((r) => r.data.data as AdminSale),
+    onSuccess: (sale) => {
+      invalidateSales(qc);
+      toast.success(`"${sale.name}" saved`);
+    },
+    onError: (err) => apiError(err, 'Could not save the sale'),
+  });
+};
+
+/** Terms and bundles in one go: the terms first, then the list, each checked by the API. */
+export const useUpdateSale = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, terms, bundleIds }: { id: string; terms?: UpdateSaleInput; bundleIds?: string[] }) => {
+      if (terms && Object.keys(terms).length) await api.patch(`/api/v1/admin/sales/${id}`, terms);
+      if (bundleIds) await api.put(`/api/v1/admin/sales/${id}/bundles`, { bundleIds });
+      return api.get(`/api/v1/admin/sales/${id}`).then((r) => r.data.data as AdminSale);
+    },
+    onSuccess: (sale) => {
+      invalidateSales(qc);
+      toast.success(`"${sale.name}" saved`);
+    },
+    onError: (err) => {
+      invalidateSales(qc);
+      apiError(err, 'Could not save the sale');
+    },
+  });
+};
+
+export const useEndSale = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/api/v1/admin/sales/${id}/end`).then((r) => r.data.data as AdminSale),
+    onSuccess: (sale) => {
+      invalidateSales(qc);
+      toast.success(`"${sale.name}" has ended`);
+    },
+    onError: (err) => apiError(err, 'Could not end the sale'),
+  });
+};
+
+export const useDeleteSale = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/api/v1/admin/sales/${id}`),
+    onSuccess: () => {
+      invalidateSales(qc);
+      toast.success('Sale deleted');
+    },
+    onError: (err) => apiError(err, 'Could not delete the sale'),
   });
 };
