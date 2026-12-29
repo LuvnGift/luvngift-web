@@ -3,9 +3,10 @@ import { buildTimeline, formatMoney, type OrderConversation, type TimelineEntry 
 type Viewer = 'CUSTOMER' | 'ADMIN';
 
 /**
- * Messages and quote events for a custom gift request, oldest first. Shared by
- * the customer's order page and the admin order panel; `viewer` only changes
- * whose bubbles sit on the right and how each side is named.
+ * An order's messages, oldest first, with a custom gift request's quote events
+ * among them. Shared by the customer's order page and the admin order panel,
+ * for every kind of order; `viewer` only changes whose bubbles sit on the
+ * right and how each side is named.
  */
 export function ConversationThread({
   conversation,
@@ -20,7 +21,9 @@ export function ConversationThread({
       <p className="text-sm text-muted-foreground">
         {viewer === 'CUSTOMER'
           ? 'No messages yet. Anything we should know? Write to us below.'
-          : 'No messages yet. Ask the customer anything you need before quoting.'}
+          : conversation.kind === 'CUSTOM'
+            ? 'No messages yet. Ask the customer anything you need before quoting.'
+            : 'No messages yet. The customer can write to you here about this order.'}
       </p>
     );
   }
