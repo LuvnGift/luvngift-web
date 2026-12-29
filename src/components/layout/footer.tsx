@@ -4,7 +4,14 @@ import { Separator } from '@/components/ui/separator';
 import { FooterAccountLinks } from './footer-account-links';
 import { FooterChatButton } from './footer-chat-button';
 import { CookieSettingsButton } from './cookie-settings-button';
+import { Facebook, Instagram } from 'lucide-react';
 import { BUSINESS, businessAddressLine, businessPhoneHref } from '@luvngift/shared';
+
+/** The profiles themselves live once, in `BUSINESS.social`. */
+const SOCIAL_LINKS = [
+	{ href: BUSINESS.social.instagram, label: 'Luvngift on Instagram', Icon: Instagram },
+	{ href: BUSINESS.social.facebook, label: 'Luvngift on Facebook', Icon: Facebook },
+];
 
 export function Footer() {
   return (
@@ -19,6 +26,21 @@ export function Footer() {
 							</span>
 						</Link>
 						<p className="text-sm text-muted-foreground leading-relaxed">Send curated gifts and experiences to your loved ones in Nigeria from anywhere in the world.</p>
+						<ul className="flex items-center gap-3 mt-4" aria-label="Luvngift on social media">
+							{SOCIAL_LINKS.map(({ href, label, Icon }) => (
+								<li key={href}>
+									<a
+										href={href}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label={label}
+										className="text-muted-foreground hover:text-primary transition-colors"
+									>
+										<Icon className="h-5 w-5" aria-hidden="true" />
+									</a>
+								</li>
+							))}
+						</ul>
 					</div>
 
 					<div>
