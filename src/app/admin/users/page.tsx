@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useAdminUsers, useDeactivateUser, useReactivateUser } from '@/hooks/use-admin';
 import { useMe } from '@/hooks/use-auth';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
-import { ChevronLeft, ChevronRight, UserX, UserCheck, CheckCircle, XCircle, Search, ShieldAlert } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, UserX, UserCheck, CheckCircle, XCircle, Search, ShieldAlert } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 export default function AdminUsersPage() {
@@ -15,6 +15,7 @@ export default function AdminUsersPage() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [includeDeactivated, setIncludeDeactivated] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const { data, isLoading } = useAdminUsers(page, 20, { search, includeDeactivated });
   const deactivate = useDeactivateUser();
@@ -56,7 +57,7 @@ export default function AdminUsersPage() {
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by username or email"
+            placeholder="Search by name, username, email or phone"
           />
           <Button type="submit" variant="outline">
             <Search className="h-4 w-4" />
@@ -88,8 +89,11 @@ export default function AdminUsersPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-4 py-3 text-left font-medium">Username</th>
+                  <th className="w-8 px-2 py-3" />
+                  <th className="px-4 py-3 text-left font-medium">User</th>
                   <th className="px-4 py-3 text-left font-medium">Email</th>
+                  <th className="px-4 py-3 text-left font-medium">Location</th>
+                  <th className="px-4 py-3 text-right font-medium">Orders</th>
                   <th className="px-4 py-3 text-left font-medium">Role</th>
                   <th className="px-4 py-3 text-left font-medium">Verified</th>
                   <th className="px-4 py-3 text-left font-medium">2FA</th>
@@ -100,15 +104,38 @@ export default function AdminUsersPage() {
               <tbody>
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                    <td colSpan={COLUMNS} className="px-4 py-12 text-center text-muted-foreground">
                       No users found.
                     </td>
                   </tr>
                 ) : (
-                  users.map((user: any) => (
-                    <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3 font-medium">{user.username}</td>
+                  users.map((user: AdminUserRow) => {
+                    const isOpen = expanded === user.id;
+                    const name = fullName(user);
+                    return (
+                    <Fragment key={user.id}>
+                    <tr className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                      <td className="px-2 py-3">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          aria-expanded={isOpen}
+                          aria-label={isOpen ? 'Hide details' : 'Show details'}
+                          onClick={() => setExpanded(isOpen ? null : user.id)}
+                        >
+                          <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium">{name ?? user.username}</div>
+                        {name && <div className="text-muted-foreground text-xs">@{user.username}</div>}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {[user.billingCity, user.buyerProvince, user.buyerCountry].filter(Boolean).join(', ') || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{user._count?.orders ?? 0}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
@@ -172,7 +199,16 @@ export default function AdminUsersPage() {
                         )}
                       </td>
                     </tr>
-                  ))
+                    {isOpen && (
+                      <tr className="border-b bg-muted/20">
+                        <td colSpan={COLUMNS} className="px-6 py-4">
+                          <UserDetails user={user} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -195,6 +231,117 @@ export default function AdminUsersPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const COLUMNS = 10;
+
+interface AdminUserAddress {
+  id: string;
+  recipientName: string;
+  recipientPhone: string;
+  street: string;
+  city: string;
+  state: string;
+  country: string;
+  postalCode: string | null;
+  isDefault: boolean;
+}
+
+interface AdminUserRow {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  emailVerified: boolean;
+  twoFactorEnabled: boolean;
+  createdAt: string;
+  deletedAt: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  preferredCurrency: string | null;
+  buyerCountry: string | null;
+  buyerProvince: string | null;
+  billingStreet: string | null;
+  billingStreet2: string | null;
+  billingCity: string | null;
+  billingPostalCode: string | null;
+  addresses?: AdminUserAddress[];
+  _count?: { orders: number; subscriptions: number };
+}
+
+function fullName(user: AdminUserRow): string | null {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+  return name || null;
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="mt-0.5">{children || <span className="text-muted-foreground">—</span>}</dd>
+    </div>
+  );
+}
+
+function UserDetails({ user }: { user: AdminUserRow }) {
+  const billingLines = [
+    user.billingStreet,
+    user.billingStreet2,
+    [user.billingCity, user.buyerProvince, user.billingPostalCode].filter(Boolean).join(', '),
+    user.buyerCountry,
+  ].filter(Boolean);
+  const addresses = user.addresses ?? [];
+
+  return (
+    <div className="grid gap-6 md:grid-cols-3">
+      <dl className="space-y-3">
+        <Field label="Full name">{fullName(user)}</Field>
+        <Field label="Phone">
+          {user.phone && <a href={`tel:${user.phone}`} className="hover:underline">{user.phone}</a>}
+        </Field>
+        <Field label="Email">
+          <a href={`mailto:${user.email}`} className="hover:underline break-all">{user.email}</a>
+        </Field>
+        <Field label="Currency">{user.preferredCurrency}</Field>
+        <Field label="Activity">
+          {(user._count?.orders ?? 0)} orders · {(user._count?.subscriptions ?? 0)} subscriptions
+        </Field>
+      </dl>
+
+      <div>
+        <p className="text-muted-foreground text-xs">Billing address</p>
+        {billingLines.length > 0 ? (
+          <address className="mt-0.5 not-italic leading-relaxed">
+            {billingLines.map((line, i) => <div key={i}>{line}</div>)}
+          </address>
+        ) : (
+          <p className="text-muted-foreground mt-0.5">Not saved yet</p>
+        )}
+      </div>
+
+      <div>
+        <p className="text-muted-foreground text-xs">Recipients in Nigeria ({addresses.length})</p>
+        {addresses.length === 0 ? (
+          <p className="text-muted-foreground mt-0.5">None saved</p>
+        ) : (
+          <ul className="mt-1 space-y-3">
+            {addresses.map((a) => (
+              <li key={a.id} className="leading-relaxed">
+                <div className="font-medium">
+                  {a.recipientName}
+                  {a.isDefault && <Badge variant="secondary" className="ml-2 text-[10px]">Default</Badge>}
+                </div>
+                <div>{a.street}</div>
+                <div>{[a.city, a.state, a.postalCode].filter(Boolean).join(', ')}{a.country ? `, ${a.country}` : ''}</div>
+                <div className="text-muted-foreground">{a.recipientPhone}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
