@@ -1,22 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Send, Tag, Wallet } from 'lucide-react';
-import {
-  useAdminOrderConversation,
-  useAdminSendOrderMessage,
-  useSendQuote,
-} from '@/hooks/use-admin';
+import { Tag, Wallet } from 'lucide-react';
+import { useAdminOrderConversation, useSendQuote } from '@/hooks/use-admin';
 import { useOrderLive } from '@/hooks/use-order-live';
 import { ConversationThread } from '@/components/orders/conversation-thread';
+import { AdminOrderComposer } from './admin-order-messages';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { fieldErrors, quoteFormSchema, toMinorUnits } from '@/lib/admin-schemas';
 import { ADMIN_STAGE } from '@/lib/custom-orders';
 import {
-  MESSAGE_MAX,
   QUOTABLE_STATUSES,
   customOrderStatusBlock as sharedStatusBlock,
   formatMoney,
@@ -59,9 +54,10 @@ export function CustomOrderSection({ order, onChangeStatus }: Props) {
     return <div className="flex justify-center py-6"><Spinner /></div>;
   }
 
-  const stage = ADMIN_STAGE[conversation.quoteStatus];
-  const canQuote = order.status === 'PENDING' && QUOTABLE.includes(conversation.quoteStatus);
-  const closed = order.status === 'CANCELLED' || order.status === 'REFUNDED';
+  // Only a custom request reaches this section, so the stage is always set.
+  const quoteStatus = conversation.quoteStatus ?? order.quoteStatus;
+  const stage = ADMIN_STAGE[quoteStatus];
+  const canQuote = order.status === 'PENDING' && QUOTABLE.includes(quoteStatus);
 
   return (
     <div className="space-y-4">
@@ -78,7 +74,13 @@ export function CustomOrderSection({ order, onChangeStatus }: Props) {
         <ConversationThread conversation={conversation} viewer="ADMIN" />
       </div>
 
-      {!closed && <AdminComposer orderId={order.id} />}
+      {/* The API decides whether messages are open (`orderMessagingBlock`). */}
+      {!conversation.messagingBlock && (
+        <AdminOrderComposer
+          orderId={order.id}
+          placeholder="Ask the customer a question — they are emailed and can reply on their order page."
+        />
+      )}
       {!canQuote && conversation.costProposal && <CostProposalCard proposal={conversation.costProposal} />}
       {canQuote && <QuoteForm order={order} conversation={conversation} />}
       {onChangeStatus && <RequestStatusActions status={order.status} onChangeStatus={onChangeStatus} />}
@@ -142,34 +144,6 @@ export function customOrderStatusBlock(
   return sharedStatusBlock({ quoteStatus: order.quoteStatus, paymentStatus: order.payment?.status ?? null }, status);
 }
 
-
-function AdminComposer({ orderId }: { orderId: string }) {
-  const send = useAdminSendOrderMessage(orderId);
-  const [body, setBody] = useState('');
-
-  return (
-    <div className="space-y-2">
-      <Textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={MESSAGE_MAX}
-        rows={2}
-        placeholder="Ask the customer a question — they are emailed and can reply on their order page."
-      />
-      <div className="flex justify-end">
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1.5"
-          disabled={send.isPending || !body.trim()}
-          onClick={() => send.mutate(body.trim(), { onSuccess: () => setBody('') })}
-        >
-          <Send className="h-3.5 w-3.5" /> Send message
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 function initialValues(conversation: OrderConversation) {
   const last: CustomOrderQuote | undefined = conversation.quotes[conversation.quotes.length - 1];

@@ -14,10 +14,18 @@ export const ORDER_SECTIONS = [
 
 export type OrderSection = (typeof ORDER_SECTIONS)[number]['id'];
 
-/** The conversation tab exists only for a custom gift request (quoteStatus is set). */
-export function sectionsFor(order: { quoteStatus?: string | null }) {
-  return ORDER_SECTIONS.filter((s) => s.id !== 'conversation' || Boolean(order.quoteStatus));
+/**
+ * Every order has every tab. The conversation used to be custom-only; since
+ * 2026-12-29 bundle orders and subscription deliveries have a message thread
+ * too (without quotes). Kept as a function so a tab can be order-specific again.
+ */
+export function sectionsFor(_order: { quoteStatus?: string | null }) {
+  return [...ORDER_SECTIONS];
 }
+
+/** A tab named in a link, if it is one (the `?order=` redirect keeps it). */
+export const asOrderSection = (value: string | null): OrderSection | undefined =>
+  ORDER_SECTIONS.find((s) => s.id === value)?.id;
 
 /** The tab named in the URL, or Overview when it is missing or does not apply. */
 export function parseOrderSection(

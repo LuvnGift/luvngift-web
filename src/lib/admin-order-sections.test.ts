@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { adminOrderHref, isOrderId, parseOrderSection, sectionsFor } from './admin-order-sections';
+import { adminOrderHref, asOrderSection, isOrderId, parseOrderSection, sectionsFor } from './admin-order-sections';
 
 const custom = { quoteStatus: 'QUOTED' };
 const bundle = { quoteStatus: null };
 
 describe('sectionsFor', () => {
-  it('shows the conversation only on a custom request', () => {
+  // Bundle orders and subscription deliveries have a message thread too.
+  it('shows the conversation on every order', () => {
     expect(sectionsFor(custom).map((s) => s.id)).toContain('conversation');
-    expect(sectionsFor(bundle).map((s) => s.id)).not.toContain('conversation');
+    expect(sectionsFor(bundle).map((s) => s.id)).toContain('conversation');
   });
 });
 
@@ -15,12 +16,20 @@ describe('parseOrderSection', () => {
   it('reads a tab that applies', () => {
     expect(parseOrderSection('money', bundle)).toBe('money');
     expect(parseOrderSection('conversation', custom)).toBe('conversation');
+    expect(parseOrderSection('conversation', bundle)).toBe('conversation');
   });
 
   it('falls back to Overview for a missing, unknown or inapplicable tab', () => {
     expect(parseOrderSection(null, bundle)).toBe('overview');
     expect(parseOrderSection('nope', bundle)).toBe('overview');
-    expect(parseOrderSection('conversation', bundle)).toBe('overview');
+  });
+});
+
+describe('asOrderSection', () => {
+  it('keeps a known tab from a link and drops anything else', () => {
+    expect(asOrderSection('conversation')).toBe('conversation');
+    expect(asOrderSection('../admin')).toBeUndefined();
+    expect(asOrderSection(null)).toBeUndefined();
   });
 });
 

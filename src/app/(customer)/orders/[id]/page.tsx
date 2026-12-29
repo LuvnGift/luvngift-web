@@ -18,6 +18,7 @@ import { OrderStatus } from '@luvngift/shared';
 import { useOrderLive } from '@/hooks/use-order-live';
 import { useInvoiceDownload } from '@/hooks/use-invoice-download';
 import { CustomOrderConversation } from '@/components/orders/custom-order-conversation';
+import { OrderMessages } from '@/components/orders/order-messages';
 import type { OwnReview, QuoteStatus } from '@luvngift/shared';
 import { OrderReviewCard } from '@/components/reviews/order-review-card';
 
@@ -114,6 +115,9 @@ export default function OrderDetailPage({ params }: Props) {
               <OrderTimeline status={order.status as OrderStatus} events={(order as any).events ?? []} />
             </CardContent>
           </Card>
+
+          {/* Bundle and subscription orders: the same message thread, without quotes */}
+          {!quoteStatus && <OrderMessages orderId={order.id} />}
 
           {/* Expected delivery — hidden once it's actually arrived */}
           {(order as any).preferredDeliveryDate &&
