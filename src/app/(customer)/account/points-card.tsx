@@ -16,7 +16,7 @@ import {
   type Subscription,
 } from '@/hooks/use-subscriptions';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
-import { formatPoints, pointsValue, formatMoney } from '@luvngift/shared';
+import { formatPoints, pointsValue, formatMoney, pointsAreRelevant } from '@luvngift/shared';
 import { longDate } from '@luvngift/shared';
 
 // Every price is written one way, everywhere (formatMoney in @luvngift/shared).
@@ -49,8 +49,9 @@ export function PointsCard() {
   if (!points) return null;
 
   const usable = (subs ?? []).filter((s) => s.status !== 'CANCELLED' && !s.cancelAtPeriodEnd);
-  // Nothing to show to someone who has never had points and has no subscription to earn them on.
-  if (points.balance === 0 && points.history.length === 0 && usable.length === 0) return null;
+  // Only allowance boxes earn points (retired for sign-ups), so a curated or
+  // basket subscriber who never had any would see "0" and a rule that cannot apply.
+  if (!pointsAreRelevant({ balance: points.balance, historyCount: points.history.length }, subs ?? [])) return null;
 
   const { pointsPerStep, stepPercent } = points.earnRule;
 
