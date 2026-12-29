@@ -6,7 +6,8 @@
  * and paid, and who keeps what.
  */
 
-import { CreditCard, ExternalLink, Receipt } from 'lucide-react';
+import { CreditCard, Download, Receipt } from 'lucide-react';
+import { useInvoiceDownload } from '@/hooks/use-invoice-download';
 import { formatMoney } from '@luvngift/shared';
 import { CopyField, paymentColors } from '../order-badges';
 import { OrderMoney, PartnerPaySection } from '../partners-section';
@@ -63,15 +64,28 @@ function Payment({ order }: { order: any }) {
       </Row>
       <Row label="Invoice">
         {order.invoice?.pdfUrl ? (
-          <a href={order.invoice.pdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-            Download PDF <ExternalLink className="h-3 w-3" />
-          </a>
+          <InvoiceDownload orderId={order.id} invoiceNumber={order.invoice.invoiceNumber} />
         ) : (
           <span className="italic text-muted-foreground">Not generated</span>
         )}
       </Row>
       {payment?.stripePaymentIntentId && <CopyField label="Stripe payment intent" value={payment.stripePaymentIntentId} />}
     </Panel>
+  );
+}
+
+/** Through our own short-lived link: the stored file is not a usable download. */
+function InvoiceDownload({ orderId, invoiceNumber }: { orderId: string; invoiceNumber: string }) {
+  const download = useInvoiceDownload(orderId, 'admin');
+  return (
+    <button
+      type="button"
+      onClick={() => download.mutate()}
+      disabled={download.isPending}
+      className="inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-60"
+    >
+      {download.isPending ? 'Preparing…' : `Download ${invoiceNumber}`} <Download className="h-3 w-3" />
+    </button>
   );
 }
 

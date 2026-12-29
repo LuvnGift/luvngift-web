@@ -16,7 +16,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { toast } from 'sonner';
 import { OrderStatus } from '@luvngift/shared';
 import { useOrderLive } from '@/hooks/use-order-live';
+import { useInvoiceDownload } from '@/hooks/use-invoice-download';
 import { CustomOrderConversation } from '@/components/orders/custom-order-conversation';
+import { OrderMessages } from '@/components/orders/order-messages';
 import type { OwnReview, QuoteStatus } from '@luvngift/shared';
 import { OrderReviewCard } from '@/components/reviews/order-review-card';
 
@@ -91,14 +93,7 @@ export default function OrderDetailPage({ params }: Props) {
             })}
           </p>
         </div>
-        {order.invoiceUrl && (
-          <Button variant="outline" size="sm" asChild>
-            <a href={order.invoiceUrl} target="_blank" rel="noreferrer">
-              <Download className="h-4 w-4 mr-2" />
-              Invoice
-            </a>
-          </Button>
-        )}
+        {order.invoice && <InvoiceButton orderId={order.id} />}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -120,6 +115,9 @@ export default function OrderDetailPage({ params }: Props) {
               <OrderTimeline status={order.status as OrderStatus} events={(order as any).events ?? []} />
             </CardContent>
           </Card>
+
+          {/* Bundle and subscription orders: the same message thread, without quotes */}
+          {!quoteStatus && <OrderMessages orderId={order.id} />}
 
           {/* Expected delivery — hidden once it's actually arrived */}
           {(order as any).preferredDeliveryDate &&
@@ -301,5 +299,15 @@ export default function OrderDetailPage({ params }: Props) {
         </div>
       </div>
     </div>
+  );
+}
+
+function InvoiceButton({ orderId }: { orderId: string }) {
+  const download = useInvoiceDownload(orderId, 'customer');
+  return (
+    <Button variant="outline" size="sm" onClick={() => download.mutate()} disabled={download.isPending}>
+      {download.isPending ? <Spinner size="sm" className="mr-2" /> : <Download className="h-4 w-4 mr-2" />}
+      Invoice
+    </Button>
   );
 }

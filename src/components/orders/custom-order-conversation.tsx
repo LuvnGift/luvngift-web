@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, CreditCard, PencilLine, Send, X } from 'lucide-react';
-import { useOrderConversation, useRespondToQuote, useSendOrderMessage } from '@/hooks/use-orders';
+import { Check, CreditCard, PencilLine, X } from 'lucide-react';
+import { useOrderConversation, useRespondToQuote } from '@/hooks/use-orders';
 import { PayOrderDialog, type PayableOrder } from '@/components/orders/pay-order-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { ConversationThread } from '@/components/orders/conversation-thread';
+import { OrderMessageComposer } from '@/components/orders/order-message-composer';
 import { Spinner } from '@/components/ui/spinner';
 import { CUSTOMER_STAGE } from '@/lib/custom-orders';
-import { MESSAGE_MAX, acceptedQuote, formatMoney, openQuote, orderMessageSchema, requestChangesSchema, type CustomOrderQuote, type OrderConversation } from '@luvngift/shared';
+import { MESSAGE_MAX, acceptedQuote, formatMoney, openQuote, requestChangesSchema, type CustomOrderQuote, type OrderConversation } from '@luvngift/shared';
 
 interface Props {
   order: PayableOrder & { status: string; payment?: { status: string } | null };
@@ -35,7 +36,6 @@ export function CustomOrderConversation({ order, onPaid }: Props) {
     conversation.quoteStatus === 'ACCEPTED' &&
     order.status === 'PENDING' &&
     order.payment?.status !== 'SUCCEEDED';
-  const closed = order.status === 'CANCELLED' || order.status === 'REFUNDED';
 
   return (
     <Card>
@@ -47,7 +47,13 @@ export function CustomOrderConversation({ order, onPaid }: Props) {
         {quote && <OpenQuote orderId={order.id} quote={quote} onAccepted={() => setPaying(true)} />}
         {awaitingPayment && <PayPrompt conversation={conversation} onPay={() => setPaying(true)} />}
         <ConversationThread conversation={conversation} viewer="CUSTOMER" />
-        {!closed && <Composer orderId={order.id} />}
+        {/* The API decides whether messages are open (`orderMessagingBlock`). */}
+        {!conversation.messagingBlock && (
+          <OrderMessageComposer
+            orderId={order.id}
+            placeholder="Ask a question or add detail about your gift…"
+          />
+        )}
       </CardContent>
       <PayOrderDialog
         order={paying ? order : null}
@@ -70,7 +76,7 @@ function stageHint(conversation: OrderConversation, awaitingPayment: boolean, st
     case 'DECLINED':
       return 'You declined this quote and nothing was charged. We may come back with another option — you can still message us here.';
     default:
-      return CUSTOMER_STAGE[conversation.quoteStatus];
+      return conversation.quoteStatus ? CUSTOMER_STAGE[conversation.quoteStatus] : '';
   }
 }
 
@@ -215,36 +221,6 @@ function PayPrompt({ conversation, onPay }: { conversation: OrderConversation; o
       <Button onClick={onPay} className="w-full gap-1.5">
         <CreditCard className="h-4 w-4" /> Pay {quote ? formatMoney(quote.total, quote.currency) : 'now'}
       </Button>
-    </div>
-  );
-}
-
-// ─── Conversation ────────────────────────────────────────────────────────────
-
-function Composer({ orderId }: { orderId: string }) {
-  const send = useSendOrderMessage(orderId);
-  const [body, setBody] = useState('');
-
-  const submit = () => {
-    if (!orderMessageSchema.safeParse({ body }).success) return;
-    send.mutate(body.trim(), { onSuccess: () => setBody('') });
-  };
-
-  return (
-    <div className="space-y-2 border-t pt-4">
-      <Textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={MESSAGE_MAX}
-        rows={2}
-        placeholder="Ask a question or add detail about your gift…"
-      />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">We will email you when we reply.</p>
-        <Button size="sm" onClick={submit} disabled={send.isPending || !body.trim()} className="gap-1.5">
-          <Send className="h-3.5 w-3.5" /> Send
-        </Button>
-      </div>
     </div>
   );
 }
