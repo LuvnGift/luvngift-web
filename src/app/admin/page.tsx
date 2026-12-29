@@ -4,21 +4,17 @@ import Link from 'next/link';
 import {
   ShoppingCart,
   DollarSign,
-  MessageSquare,
   UserPlus,
   ArrowUpRight,
   ArrowDownRight,
   Repeat,
   RefreshCcw,
-  UserCheck,
-  Camera,
-  AlertTriangle,
   CheckCircle2,
-  MessageSquareQuote,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAdminMetrics } from '@/hooks/use-admin';
 import { SignupFunnel } from '@/components/admin/signup-funnel';
+import { attentionQueue, type QueueItem } from './attention-queue';
 import { formatMoney } from '@luvngift/shared';
 
 /**
@@ -43,14 +39,6 @@ function signedCad(cents: number) {
 }
 
 // ─── Needs attention ──────────────────────────────────────────────────────────
-
-interface QueueItem {
-  label: string;
-  count: number;
-  href: string;
-  icon: typeof ShoppingCart;
-  hint: string;
-}
 
 function AttentionQueue({ items }: { items: QueueItem[] }) {
   const outstanding = items.filter((i) => i.count > 0);
@@ -158,45 +146,7 @@ export default function AdminDashboardPage() {
   const orderDelta = (metrics?.ordersToday ?? 0) - (metrics?.ordersYesterday ?? 0);
   const fxAbsorbed = metrics?.refundFxAbsorbedCad ?? 0;
 
-  // Each card opens the orders tab holding exactly what it counts — the
-  // "Needs action" tab is built from the same two rules as the first two cards.
-  const queue: QueueItem[] = [
-    {
-      label: 'custom requests need you',
-      count: metrics?.customAwaitingAdmin ?? 0,
-      href: '/admin/orders?tab=needs-action',
-      icon: MessageSquareQuote,
-      hint: 'Quote, revise, or re-quote after a decline',
-    },
-    {
-      label: 'orders need a vendor',
-      count: metrics?.unassignedOrders ?? 0,
-      href: '/admin/orders?tab=needs-action',
-      icon: UserCheck,
-      hint: 'Paid and waiting on assignment',
-    },
-    {
-      label: 'chats escalated',
-      count: metrics?.pendingChats ?? 0,
-      href: '/admin/chat',
-      icon: MessageSquare,
-      hint: 'A customer is waiting for a human',
-    },
-    {
-      label: 'subscriptions past due',
-      count: metrics?.pastDueSubscriptions ?? 0,
-      href: '/admin/orders',
-      icon: AlertTriangle,
-      hint: 'Stripe is retrying — chase the subscriber',
-    },
-    {
-      label: 'deliveries lack a photo',
-      count: metrics?.undeliveredProof ?? 0,
-      href: '/admin/orders?tab=shipped',
-      icon: Camera,
-      hint: 'Shipped but proof not uploaded',
-    },
-  ];
+  const queue = attentionQueue(metrics);
 
   return (
     <div className="space-y-6">
