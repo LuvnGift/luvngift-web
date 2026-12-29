@@ -33,6 +33,17 @@ function money(cents: number, currency = 'USD') {
   return formatMoney(cents, currency);
 }
 
+interface CurrencyTotal {
+  currency: string;
+  amount: number;
+}
+
+/** "US$300.00 · CA$250.00": the exact amounts behind the CA$ total. */
+function revenueBreakdown(byCurrency?: CurrencyTotal[]) {
+  if (!byCurrency?.length) return 'All succeeded payments';
+  return byCurrency.map((c) => money(c.amount, c.currency)).join(' · ');
+}
+
 function signedCad(cents: number) {
   const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
   return `${sign}CA$${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
@@ -210,10 +221,10 @@ export default function AdminDashboardPage() {
               />
               <Stat
                 title="Total revenue"
-                value={money(metrics?.totalRevenue ?? 0)}
+                value={money(metrics?.totalRevenueCad ?? 0, 'CAD')}
                 href="/admin/orders"
                 icon={DollarSign}
-                sub="All succeeded payments"
+                sub={revenueBreakdown(metrics?.revenueByCurrency)}
               />
               <Stat
                 title="Refund FX absorbed"
@@ -228,10 +239,11 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Revenue is summed across currencies — say so rather than imply one currency. */}
+      {/* The total is converted, so say at which rate; the exact amounts are under it. */}
       <p className="text-xs text-muted-foreground">
-        Revenue totals the amount captured on every succeeded payment, in each order&apos;s own
-        currency. Treat it as volume, not a converted figure.
+        Total revenue is in CA$: each succeeded payment is converted at the rate recorded when its
+        order was placed, so it does not move with today&apos;s rate. The amounts under it are
+        exactly what was captured in each currency.
       </p>
     </div>
   );
