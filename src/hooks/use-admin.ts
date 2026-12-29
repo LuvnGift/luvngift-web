@@ -1834,7 +1834,8 @@ export type MaintenanceTask =
   | 'subscriptions:annual-deliveries'
   | 'reviews:request-emails'
   | 'marketing:weekly-bundles'
-  | 'ops:follow-up-digest';
+  | 'ops:follow-up-digest'
+  | 'payments:record-settlement';
 
 export interface MaintenanceTaskStatus {
   task: MaintenanceTask;
