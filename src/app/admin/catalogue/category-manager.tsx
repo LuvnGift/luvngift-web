@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Pencil, Plus, Repeat, Gift, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +25,9 @@ const ICON_KEYS = Object.keys(AISLE_ICONS) as ItemCategoryIcon[];
  * Add, rename, reorder and delete catalogue categories. They are the aisles of
  * the subscriber's box picker, in this order. A category with items can only
  * be deleted by moving them to another one first, so no item loses its aisle.
+ *
+ * Each category is recurring (groceries, listed in every recurring box picker)
+ * or one-off (flowers, cakes: listed there only behind "Show all items").
  */
 export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { data: categories = [], isLoading } = useAdminItemCategories();
@@ -32,13 +35,15 @@ export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenC
   const reorder = useReorderItemCategories();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<ItemCategoryIcon>('other');
+  const [isRecurring, setIsRecurring] = useState(true);
 
   const add = async () => {
     if (name.trim().length < 2) return;
     try {
-      await create.mutateAsync({ name: name.trim(), icon });
+      await create.mutateAsync({ name: name.trim(), icon, isRecurring });
       setName('');
       setIcon('other');
+      setIsRecurring(true);
     } catch {
       // surfaced by the hook
     }
@@ -60,6 +65,11 @@ export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenC
         <p className="text-sm text-muted-foreground">
           Subscribers see these as the aisles of their box, in this order. Renaming one updates every item in it.
         </p>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Recurring</span> categories are listed when someone fills a
+          recurring box. <span className="font-medium text-foreground">One-off</span> categories (flowers, cakes) are
+          listed there only after they tap &ldquo;Show all items&rdquo;, and can still be added.
+        </p>
 
         <div className="flex flex-wrap items-end gap-2 rounded-lg border bg-muted/30 p-3">
           <div className="min-w-[12rem] flex-1 space-y-1.5">
@@ -74,6 +84,15 @@ export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenC
             />
           </div>
           <IconSelect value={icon} onChange={setIcon} />
+          <label className="flex h-10 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isRecurring}
+              onChange={(e) => setIsRecurring(e.target.checked)}
+              className="h-4 w-4 accent-primary"
+            />
+            Recurring
+          </label>
           <Button onClick={add} disabled={create.isPending || name.trim().length < 2}>
             <Plus className="mr-1 h-4 w-4" /> Add
           </Button>
@@ -187,6 +206,13 @@ function CategoryRow({
           </div>
         )}
 
+        <RecurringSwitch
+          name={category.name}
+          value={category.isRecurring}
+          disabled={update.isPending}
+          onChange={(isRecurring) => update.mutate({ id: category.id, isRecurring })}
+        />
+
         {!editing && (
           <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditing(true)} aria-label={`Rename ${category.name}`}>
             <Pencil className="h-3.5 w-3.5" />
@@ -246,6 +272,37 @@ function CategoryRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** One click flips a category between recurring and one-off; the label always says which it is now. */
+function RecurringSwitch({
+  name,
+  value,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  value: boolean;
+  disabled: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const Icon = value ? Repeat : Gift;
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!value)}
+      disabled={disabled}
+      aria-pressed={value}
+      aria-label={`${name} is ${value ? 'recurring' : 'one-off'}. Switch to ${value ? 'one-off' : 'recurring'}`}
+      title={value ? 'Listed in recurring boxes. Click to make it one-off.' : 'One-off: behind "Show all items". Click to make it recurring.'}
+      className={`flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+        value ? 'border-green-200 bg-green-50 text-green-800 hover:bg-green-100' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+      }`}
+    >
+      <Icon className="h-3 w-3" />
+      {value ? 'Recurring' : 'One-off'}
+    </button>
   );
 }
 

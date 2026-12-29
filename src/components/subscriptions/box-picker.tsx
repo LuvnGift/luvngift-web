@@ -5,7 +5,7 @@ import { Check, ChevronDown, Minus, Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { boxFill, type BoxFill, MAX_BOX_ITEM_QUANTITY } from '@luvngift/shared';
-import { aisleIcon, aisleSummary, searchItems, toAisles, SEARCH_FROM_ITEMS } from '@luvngift/shared';
+import { aisleIcon, aisleSummary, recurringView, searchItems, toAisles, SEARCH_FROM_ITEMS } from '@luvngift/shared';
 import { AISLE_ICONS } from './aisle-icons';
 import { pointsForFill } from '@luvngift/shared';
 
@@ -17,6 +17,8 @@ export interface PickerItem {
   category: string;
   /** The category's admin-chosen icon key; older API responses omit it. */
   categoryIcon?: string | null;
+  /** False = a one-off category (flowers, cakes), listed behind "Show all items". */
+  categoryRecurring?: boolean | null;
   share: number | null;
 }
 
@@ -31,6 +33,10 @@ const MAX_QUANTITY = MAX_BOX_ITEM_QUANTITY;
  * Laid out as "aisles": one category open at a time, each closed aisle
  * summarising what was picked from it, and a tray of everything in the box
  * under the meter. A long catalogue never renders as one wall of cards.
+ *
+ * Every box here comes again and again, so one-off categories (admin marks
+ * them) are listed only once the person taps "Show all items". Something
+ * already in the box always stays listed.
  */
 export function BoxPicker({
   items,
@@ -53,14 +59,21 @@ export function BoxPicker({
 }) {
   const fill = boxFill(picked, items, minFill);
   const full = Object.keys(picked).length >= slotCount;
-  const aisles = useMemo(() => toAisles(items), [items]);
+  const [showAll, setShowAll] = useState(false);
+  const view = useMemo(() => recurringView(items, picked, showAll), [items, picked, showAll]);
+  const aisles = useMemo(() => toAisles(view.items), [view.items]);
   // An empty box opens the first aisle so there is somewhere to start; a box
   // that already has things in it starts closed, and the tray shows them.
   const [openAisle, setOpenAisle] = useState<string | null>(() =>
     Object.keys(picked).length === 0 ? (aisles[0]?.category ?? null) : null,
   );
   const [query, setQuery] = useState('');
-  const results = useMemo(() => (query.trim() ? searchItems(items, query) : null), [items, query]);
+  const results = useMemo(() => (query.trim() ? searchItems(view.items, query) : null), [view.items, query]);
+  // A search that finds nothing usual may still find a one-off gift: say so.
+  const otherMatches = useMemo(
+    () => (results && results.length === 0 && !showAll ? searchItems(items, query).length : 0),
+    [results, showAll, items, query],
+  );
 
   const toggle = (item: PickerItem) => {
     const next = { ...picked };
@@ -133,9 +146,34 @@ export function BoxPicker({
         </div>
       )}
 
+      {view.otherCount > 0 && !results && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <span>
+            {showAll
+              ? 'Showing everything, including one-off gifts.'
+              : 'Showing everyday items for a regular delivery.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            aria-pressed={showAll}
+            className="font-medium text-primary hover:underline"
+          >
+            {showAll ? 'Show usual items only' : `Show all items (${view.otherCount} more)`}
+          </button>
+        </div>
+      )}
+
       {results ? (
         results.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">Nothing matches &ldquo;{query}&rdquo;.</p>
+          <div className="space-y-2 py-4 text-center text-sm text-muted-foreground">
+            <p>Nothing matches &ldquo;{query}&rdquo;.</p>
+            {otherMatches > 0 && (
+              <button type="button" onClick={() => setShowAll(true)} className="font-medium text-primary hover:underline">
+                Show all items: {otherMatches} one-off gift{otherMatches === 1 ? '' : 's'} match
+              </button>
+            )}
+          </div>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
             {results.map((item) => (
@@ -143,7 +181,7 @@ export function BoxPicker({
             ))}
           </ul>
         )
-      ) : (
+      ) : aisles.length === 0 ? null : (
         <div className="divide-y overflow-hidden rounded-lg border">
           {aisles.map((aisle) => {
             const open = openAisle === aisle.category;

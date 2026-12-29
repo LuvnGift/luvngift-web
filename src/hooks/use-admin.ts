@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import type { OrderConversation, StaffPermission } from '@luvngift/shared';
 import type { CatalogueImportReport, CatalogueImportRow } from '@luvngift/shared';
+import type { AdminItemCategory, BoxCatalogueItem, CreateItemCategoryInput, ItemCategoryIcon, UpdateItemCategoryInput } from '@luvngift/shared';
 import type { AdminReview, AdminReviewStatusInput, PaginatedResponse, ReviewStatus } from '@luvngift/shared';
 
 import type { OrderListParams, OrderTab } from '@/lib/admin-order-tabs';
@@ -1323,7 +1324,7 @@ export interface AdminSubscriptionBox {
     dietaryNotes: string | null;
   };
   items: { customItemId: string; name: string; quantity: number }[];
-  catalogue: { id: string; name: string; description: string | null; category: string; share: number | null }[];
+  catalogue: BoxCatalogueItem[];
   minFillPercent: number;
 }
 
@@ -1402,16 +1403,8 @@ export type CatalogueItemInput = input<typeof createItemSchema>;
 
 // ─── Catalogue categories (box-picker aisles) ────────────────────────────────
 
-export type ItemCategoryIcon =
-  | 'grains' | 'produce' | 'oils' | 'protein' | 'drinks' | 'snacks' | 'household' | 'baby' | 'other';
-
-export interface ItemCategory {
-  id: string;
-  name: string;
-  icon: ItemCategoryIcon;
-  sortOrder: number;
-  _count: { items: number };
-}
+export type { ItemCategoryIcon };
+export type ItemCategory = AdminItemCategory;
 
 const CATEGORIES_KEY = ['admin', 'item-categories'];
 
@@ -1433,7 +1426,7 @@ export const useAdminItemCategories = () =>
 export const useCreateItemCategory = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; icon?: ItemCategoryIcon }) =>
+    mutationFn: (data: CreateItemCategoryInput) =>
       api.post('/api/v1/admin/item-categories', data).then((r) => r.data.data as ItemCategory),
     onSuccess: (c) => {
       invalidateCatalogue(qc);
@@ -1446,7 +1439,7 @@ export const useCreateItemCategory = () => {
 export const useUpdateItemCategory = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; icon?: ItemCategoryIcon }) =>
+    mutationFn: ({ id, ...data }: UpdateItemCategoryInput & { id: string }) =>
       api.patch(`/api/v1/admin/item-categories/${id}`, data).then((r) => r.data.data),
     onSuccess: () => invalidateCatalogue(qc),
     onError: (err) => apiError(err, 'Failed to update category'),
