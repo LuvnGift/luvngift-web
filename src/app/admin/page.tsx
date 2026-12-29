@@ -239,11 +239,14 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* The total is converted, so say at which rate; the exact amounts are under it. */}
+      {/* The total is converted, so say how; the exact amounts are under it. */}
       <p className="text-xs text-muted-foreground">
-        Total revenue is in CA$: each succeeded payment is converted at the rate recorded when its
-        order was placed, so it does not move with today&apos;s rate. The amounts under it are
-        exactly what was captured in each currency.
+        Total revenue is in CA$. A payment Stripe settled in CAD counts at the amount Stripe
+        settled; any other uses the rate recorded when its order was placed
+        {metrics?.revenuePayments
+          ? ` (${metrics.revenueStripeSettled ?? 0} of ${metrics.revenuePayments} payments are at Stripe's amount)`
+          : ''}
+        . The amounts under it are exactly what was captured in each currency.
       </p>
     </div>
   );

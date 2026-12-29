@@ -80,6 +80,12 @@ const TASKS: Record<MaintenanceTask, { title: string; when: string; what: string
     what: "Emails each staff member with order alerts their own follow-ups that are due, plus paid orders waiting for a partner, links not opened in 48 hours and overdue deliveries. Nobody with nothing to do is emailed.",
     promise: 'Partner network',
   },
+  'payments:record-settlement': {
+    title: 'Stripe settlement records',
+    when: 'Every hour at :20',
+    what: "Records what Stripe actually settled for each new payment: the amount, currency, exchange rate and fee. The dashboard's revenue uses Stripe's own CA$ amount once it is recorded. The first run also fills in every earlier payment.",
+    promise: 'Accounting',
+  },
   'refunds:timeliness': {
     title: 'Refund deadline check',
     when: 'Weekdays at 13:00 UTC',
