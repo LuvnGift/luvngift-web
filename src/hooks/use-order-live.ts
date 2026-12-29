@@ -2,9 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useSocket } from '@/lib/socket';
-import { shortId } from '@luvngift/shared';
 
 /**
  * Keeps an order's queries fresh while its page is open.
@@ -58,33 +56,26 @@ export function useOrderLive(
 }
 
 /**
- * Admin-wide: refresh order data and alert when a CUSTOMER acts on a custom
- * request (message, accept, request changes, decline) — on any admin page.
- *
- * Before this only the open order panel listened, so the orders list kept
- * showing a stale stage and nothing told ops a customer had replied. Events an
- * admin caused (`by: 'ADMIN'`) refresh silently rather than alerting ops about
- * its own message.
+ * Admin-wide: refresh order data when anyone acts on a custom request, on any
+ * admin page, so the orders list never shows a stale stage. A CUSTOMER's
+ * message or quote answer is also emailed to ops, so it reaches the admin
+ * inbox and is toasted there (useInboxLive), once.
  */
-export function useAdminOrderActivity(onOpen: (orderId: string) => void) {
+export function useAdminOrderActivity() {
   const qc = useQueryClient();
   const socket = useSocket();
 
   useEffect(() => {
     if (!socket) return;
-    const onConversation = (payload: { orderId?: string; by?: 'CUSTOMER' | 'ADMIN' }) => {
+    // Only refreshes. The alert itself ("customer replied on custom order …")
+    // is an inbox entry now, toasted by useInboxLive, so it is not shown twice.
+    const onConversation = (payload: { orderId?: string }) => {
       if (!payload?.orderId) return;
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
-      if (payload.by !== 'CUSTOMER') return;
-      const orderId = payload.orderId;
-      toast.info(`Customer replied on custom order ${shortId(orderId)}`, {
-        action: { label: 'Open', onClick: () => onOpen(orderId) },
-        duration: 15_000,
-      });
     };
     socket.on('order:conversation', onConversation);
     return () => {
       socket.off('order:conversation', onConversation);
     };
-  }, [socket, qc, onOpen]);
+  }, [socket, qc]);
 }
