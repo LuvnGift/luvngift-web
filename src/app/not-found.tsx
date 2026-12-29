@@ -46,7 +46,7 @@ export default function NotFound() {
             className="flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors hover:bg-muted/50"
           >
             <Repeat className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <span className="text-sm font-medium">Monthly gifting</span>
+            <span className="text-sm font-medium">Recurring gifting</span>
           </Link>
           <Link
             href="/contact"

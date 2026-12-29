@@ -13,14 +13,14 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 export const metadata: Metadata = {
-  title: 'Monthly Grocery Subscriptions to Nigeria — Luvngift',
+  title: 'Recurring Gifting: Groceries to Nigeria on Your Schedule — Luvngift',
   description:
     'Send groceries to your parents in Nigeria every month, every 2 months or every 3 months. You choose the box, we handle sourcing and delivery, and you get a delivery photo each time — no sending money to anyone.',
   alternates: { canonical: `${BASE_URL}/subscriptions` },
   openGraph: {
-    title: 'Recurring Grocery Deliveries to Nigeria',
+    title: 'Recurring Gifting to Nigeria',
     description:
-      'Subscribe once. Groceries reach your loved ones in Nigeria every month, handled end to end.',
+      'Subscribe once. Groceries reach your loved ones in Nigeria every month, every 2 months or every 3 months, handled end to end.',
     url: `${BASE_URL}/subscriptions`,
     type: 'website',
   },
@@ -69,7 +69,7 @@ export default async function SubscriptionsPage() {
       <main id="main-content" className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <header className="max-w-3xl">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            Groceries for the people you love — every month, handled
+            Groceries for the people you love, as often as you choose
           </h1>
           <p className="mt-4 text-muted-foreground text-lg">
             Set it up once and we take care of the rest: sourcing, delivery, and proof it arrived.

@@ -964,18 +964,34 @@ export const useAdminPlans = (page = 1, limit = 50) =>
         .then((r) => r.data.data),
   });
 
+/**
+ * Creating or publishing a plan makes one Stripe price per cadence, currency
+ * and billing (up to 18), so it can outlast the default 20s. A timeout there
+ * told admin "Failed" for a plan the API went on to create.
+ */
+const PLAN_PUBLISH_TIMEOUT_MS = 90_000;
+
+/** No response at all: the server may still have finished the work. */
+const planNoAnswer = (what: string) =>
+  `No answer from the server. It may still have ${what}: check the plans list before trying again.`;
+
 export const useCreatePlan = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: PlanInput) =>
-      api.post('/api/v1/admin/subscription-plans', data).then((r) => r.data.data),
+      api
+        .post('/api/v1/admin/subscription-plans', data, { timeout: PLAN_PUBLISH_TIMEOUT_MS })
+        .then((r) => r.data.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
       qc.invalidateQueries({ queryKey: ['subscriptions', 'plans'] });
       toast.success('Plan created — Stripe product and prices set up');
     },
-    onError: (err: any) =>
-      toast.error(err?.response?.data?.error?.message ?? 'Failed to create plan'),
+    onError: (err: any) => {
+      // Refresh either way, so a plan created despite the error shows up.
+      qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
+      toast.error(err?.response?.data?.error?.message ?? planNoAnswer('created the plan'));
+    },
   });
 };
 
@@ -1001,7 +1017,9 @@ export const usePublishPlanPricing = () => {
   return useMutation({
     mutationFn: ({ planId, ...input }: PlanPricingInput & { planId: string }) =>
       api
-        .post(`/api/v1/admin/subscription-plans/${planId}/pricing`, input)
+        .post(`/api/v1/admin/subscription-plans/${planId}/pricing`, input, {
+          timeout: PLAN_PUBLISH_TIMEOUT_MS,
+        })
         .then((r) => r.data.data as { created: number; scheduled: number }),
     onSuccess: ({ created, scheduled }) => {
       qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
@@ -1011,8 +1029,10 @@ export const usePublishPlanPricing = () => {
         `Pricing published: ${created} new price${created === 1 ? '' : 's'}, ${scheduled} change${scheduled === 1 ? '' : 's'} scheduled.`,
       );
     },
-    onError: (err: any) =>
-      toast.error(err?.response?.data?.error?.message ?? 'Could not publish pricing'),
+    onError: (err: any) => {
+      qc.invalidateQueries({ queryKey: ['admin', 'subscription-plans'] });
+      toast.error(err?.response?.data?.error?.message ?? planNoAnswer('published the pricing'));
+    },
   });
 };
 

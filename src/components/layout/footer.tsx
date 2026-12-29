@@ -36,7 +36,7 @@ export function Footer() {
 							</li>
 							<li>
 								<Link href="/subscriptions" className="hover:text-foreground transition-colors">
-									Monthly Gifting
+									Recurring Gifting
 								</Link>
 							</li>
 						</ul>
