@@ -5,6 +5,7 @@ import { OccasionCard } from '@/components/occasions/occasion-card';
 import type { Occasion } from '@luvngift/shared';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { fetchList } from '@/lib/api-fetch';
+import { openGraphFor, twitterFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -14,18 +15,18 @@ export const metadata: Metadata = {
   description:
     "Browse curated gift bundles for birthdays, Christmas, Eid, Valentine's Day, and more — delivered anywhere in Nigeria. Pay in CAD, USD, or GBP.",
   alternates: { canonical: `${BASE_URL}/occasions` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Shop by Occasion | Luvngift',
     description:
       "Find the perfect gift for every Nigerian occasion. Curated bundles for birthdays, Christmas, Eid, and more — delivered right to their door.",
     url: `${BASE_URL}/occasions`,
     type: 'website',
-  },
-  twitter: {
+  }),
+  twitter: twitterFor({
     card: 'summary_large_image',
     title: 'Shop by Occasion | Luvngift',
     description: 'Curated gift bundles for every Nigerian occasion — delivered from the diaspora.',
-  },
+  }),
 };
 
 /** Throws on an outage instead of returning [] — see fetchList. */
