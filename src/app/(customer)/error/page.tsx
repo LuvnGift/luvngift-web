@@ -48,8 +48,13 @@ const GENERIC: Copy = {
  * reach it, and `readErrorPageParams` drops anything not shaped like one, so a
  * crafted link cannot put its own words on our page.
  */
-export default function ErrorPage({ searchParams }: { searchParams: { code?: string | string[]; ref?: string | string[] } }) {
-  const { code, ref } = readErrorPageParams(searchParams);
+export default async function ErrorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string | string[]; ref?: string | string[] }>;
+}) {
+  // Next 15 passes searchParams as a Promise.
+  const { code, ref } = readErrorPageParams(await searchParams);
   const copy = isKnownErrorPageCode(code) ? COPY[code] : GENERIC;
 
   return (
