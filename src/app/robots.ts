@@ -21,6 +21,8 @@ export default function robots(): MetadataRoute.Robots {
           '/vendor/bank-details/',
           // Unsubscribe links carry the email's token in the path.
           '/unsubscribe/',
+          // Where a failed link (an invoice download) lands; also noindex.
+          '/error',
         ],
       },
     ],
