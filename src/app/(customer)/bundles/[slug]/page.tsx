@@ -14,6 +14,7 @@ import type { Bundle } from '@luvngift/shared';
 import { RatingSummary } from '@/components/reviews/rating-summary';
 import { BundleReviews } from '@/components/reviews/bundle-reviews';
 import { aggregateRatingFor } from '@/lib/review-jsonld';
+import { openGraphFor, twitterFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -66,6 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const title = `${bundle.name} — Gift Bundle to Nigeria`;
+  const image = bundle.images?.[0];
   const description =
     bundle.description ??
     `Send the ${bundle.name} gift bundle to Nigeria. Curated and delivered by Luvngift.`;
@@ -74,16 +76,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `${BASE_URL}/bundles/${slug}` },
-    openGraph: {
+    openGraph: openGraphFor({
       title,
       description,
       url: `${BASE_URL}/bundles/${slug}`,
       type: 'website',
-      images: bundle.images?.[0]
-        ? [{ url: bundle.images[0], width: 1200, height: 630, alt: bundle.name }]
-        : undefined,
-    },
-    twitter: { card: 'summary_large_image', title, description },
+      images: image ? [{ url: image, width: 1200, height: 630, alt: bundle.name }] : undefined,
+    }),
+    // Without its own image the card would show the site logo, not the bundle.
+    twitter: twitterFor({ title, description, images: image ? [image] : undefined }),
   };
 }
 

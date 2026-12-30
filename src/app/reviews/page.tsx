@@ -13,6 +13,7 @@ import {
   type PublicReview,
   type ReviewRatingSummary,
 } from '@luvngift/shared';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -20,16 +21,16 @@ const PAGE_SIZE = 12;
 const CACHE = { revalidate: CACHE_FALLBACK_SECONDS, tags: [CACHE_TAGS.reviews] };
 
 export const metadata: Metadata = {
-  title: 'Customer Reviews — Luvngift',
+  title: 'Customer Reviews',
   description:
     'Reviews from people who sent gifts to family and friends in Nigeria with Luvngift. Every review is from a buyer whose order we delivered.',
   alternates: { canonical: `${BASE_URL}/reviews` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Luvngift Customer Reviews',
     description: 'What buyers say about the gifts we delivered to their loved ones in Nigeria.',
     url: `${BASE_URL}/reviews`,
     type: 'website',
-  },
+  }),
 };
 
 /**

@@ -7,21 +7,22 @@ import { Rocket, Hammer, CircleDashed, CheckCircle2 } from 'lucide-react';
 import { NotifyForm } from './notify-form';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { fetchList } from '@/lib/api-fetch';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 export const metadata: Metadata = {
-  title: "What's Coming — Luvngift Roadmap",
+  title: { absolute: "What's Coming — Luvngift Roadmap" },
   description:
     'See what we’re building next at Luvngift — new gifting corridors and features. Get notified when each one goes live.',
   alternates: { canonical: `${BASE_URL}/roadmap` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Luvngift Roadmap — What’s Coming',
     description: 'New gifting corridors and features coming to Luvngift. Join the waitlist.',
     url: `${BASE_URL}/roadmap`,
     type: 'website',
-  },
+  }),
 };
 
 type RoadmapStatus = 'PLANNED' | 'IN_PROGRESS' | 'LAUNCHED';

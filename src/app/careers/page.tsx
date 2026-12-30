@@ -7,21 +7,22 @@ import { Briefcase, MapPin, ArrowRight } from 'lucide-react';
 import { EMPLOYMENT_LABELS } from './constants';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { fetchList } from '@/lib/api-fetch';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 export const metadata: Metadata = {
-  title: 'Careers — Join the Luvngift Team',
+  title: { absolute: 'Careers — Join the Luvngift Team' },
   description:
     'Help us connect the Nigerian diaspora with loved ones back home. See open roles at Luvngift and apply online.',
   alternates: { canonical: `${BASE_URL}/careers` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Careers at Luvngift',
     description: 'Open roles at Luvngift — build the platform that delivers gifts across Nigeria.',
     url: `${BASE_URL}/careers`,
     type: 'website',
-  },
+  }),
 };
 
 interface Job {

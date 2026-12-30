@@ -4,21 +4,22 @@ import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { VendorApplicationForm } from './vendor-application-form';
 import { Store, Truck, PackageCheck, BadgeCheck, Wallet, CalendarClock, ShieldCheck, TrendingUp, Check } from 'lucide-react';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 
 export const metadata: Metadata = {
-  title: 'Become a Vendor — Sell with Luvngift',
+  title: { absolute: 'Become a Vendor — Sell with Luvngift' },
   description:
     'Already make hampers or gift boxes in Nigeria? Fulfil Luvngift orders for Nigerians abroad in your state, using our branded packaging. Every order states, in naira, what you are paid.',
   alternates: { canonical: `${BASE_URL}/become-a-vendor` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Become a Luvngift Vendor',
     description:
       'Hamper and gift businesses across Nigeria: fulfil Luvngift orders for customers abroad, in our branded packaging.',
     url: `${BASE_URL}/become-a-vendor`,
     type: 'website',
-  },
+  }),
 };
 
 const BENEFITS = [

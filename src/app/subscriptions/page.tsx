@@ -8,22 +8,23 @@ import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { PlanPrice } from '@/components/subscriptions/plan-price';
 import { fetchList } from '@/lib/api-fetch';
 import type { SubscriptionPlan } from '@luvngift/shared';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 export const metadata: Metadata = {
-  title: 'Recurring Gifting: Groceries to Nigeria on Your Schedule — Luvngift',
+  title: 'Recurring Gifting: Groceries to Nigeria on Your Schedule',
   description:
     'Send groceries to your parents in Nigeria every month, every 2 months or every 3 months. You choose the box, we handle sourcing and delivery, and you get a delivery photo each time — no sending money to anyone.',
   alternates: { canonical: `${BASE_URL}/subscriptions` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'Recurring Gifting to Nigeria',
     description:
       'Subscribe once. Groceries reach your loved ones in Nigeria every month, every 2 months or every 3 months, handled end to end.',
     url: `${BASE_URL}/subscriptions`,
     type: 'website',
-  },
+  }),
 };
 
 /** The public plans payload, as the API sends it (types in @luvngift/shared). */

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FaqSection } from '@/components/seo/faq-section';
 import type { FAQ } from '@/content/faqs';
 import type { Bundle } from '@luvngift/shared';
+import { openGraphFor, twitterFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -75,13 +76,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `${BASE_URL}/occasions/${slug}` },
-    openGraph: {
+    openGraph: openGraphFor({
       title,
       description,
       url: `${BASE_URL}/occasions/${slug}`,
       type: 'website',
-    },
-    twitter: { card: 'summary_large_image', title, description },
+    }),
+    twitter: twitterFor({ card: 'summary_large_image', title, description }),
   };
 }
 
