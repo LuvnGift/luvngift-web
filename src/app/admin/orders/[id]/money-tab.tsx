@@ -33,6 +33,13 @@ function Charged({ order }: { order: any }) {
     <Panel title="What the customer was charged" icon={Receipt}>
       <div className="space-y-1">
         <Row label="Subtotal">{formatMoney(order.subtotal, order.currency)}</Row>
+        {order.sale && order.salePercent ? (
+          <Row label="Sale">
+            <a href={`/admin/sales?sale=${order.sale.id}`} className="text-red-700 hover:underline">
+              {order.sale.name}: {order.salePercent}% off (in the subtotal)
+            </a>
+          </Row>
+        ) : null}
         <Row label="Tax">{order.tax > 0 ? formatMoney(order.tax, order.currency) : 'None'}</Row>
         {points > 0 && (
           <Row label={`Points (${(order.pointsRedeemed ?? 0).toLocaleString('en-GB')})`}>

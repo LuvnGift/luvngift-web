@@ -86,6 +86,12 @@ const TASKS: Record<MaintenanceTask, { title: string; when: string; what: string
     what: "Records what Stripe actually settled for each new payment: the amount, currency, exchange rate and fee. The dashboard's revenue uses Stripe's own CA$ amount once it is recorded. The first run also fills in every earlier payment.",
     promise: 'Accounting',
   },
+  'sales:transitions': {
+    title: 'Sale start and end refresh',
+    when: 'Every hour at :05',
+    what: 'Refreshes the shop when a sale started or ended in the last hour. Each sale already refreshes it at its exact start and end; this catches any refresh lost while the job queue was down.',
+    promise: 'Sales',
+  },
   'refunds:timeliness': {
     title: 'Refund deadline check',
     when: 'Weekdays at 13:00 UTC',

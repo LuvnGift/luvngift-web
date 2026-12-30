@@ -13,7 +13,8 @@ import { CheckoutElements } from '@/components/checkout/checkout-elements';
 import { BillingAddressForm } from '@/components/checkout/billing-address-form';
 import { useNeedsBilling } from '@/hooks/use-needs-billing';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
-import { formatCurrency, formatDeliveryRange, formatMoney } from '@luvngift/shared';
+import { formatCurrency, formatDeliveryRange, formatMoney, salePrice } from '@luvngift/shared';
+import { SaleBadge, WasPrice, useLiveSale } from '@/components/bundles/sale-price';
 import { Button } from '@/components/ui/button';
 import { FloatingInput, FloatingSelect, FloatingTextarea } from '@/components/ui/floating-field';
 import { Badge } from '@/components/ui/badge';
@@ -236,8 +237,17 @@ function CheckoutPanel({ bundle }: Props) {
     }
   };
 
-  const usdPrice = edit.lines ? edit.quote.data?.usdCents : bundle.price;
+  // A customised bundle's quote already carries the sale; the published price is cut here.
+  const liveSale = useLiveSale(bundle.sale);
+  const sale = edit.lines ? (edit.quote.data?.sale ?? null) : liveSale;
+  const usdPrice = edit.lines
+    ? edit.quote.data?.usdCents
+    : liveSale ? salePrice(bundle.price, liveSale.percent) : bundle.price;
+  const listPrice = edit.lines ? edit.quote.data?.listUsdCents : bundle.price;
   const displayPrice = ready && usdPrice !== undefined ? formatCurrency(convert(usdPrice), currency as any) : null;
+  const wasPrice = sale && ready && listPrice !== undefined && listPrice !== usdPrice
+    ? formatCurrency(convert(listPrice), currency as any)
+    : null;
   const editBlocks = !!edit.lines && (!edit.quote.data || edit.quote.isFetching || edit.quote.data.belowMinimum);
   // Why the customised price could not be worked out (an item withdrawn, editing switched off).
   const quoteError = edit.lines && edit.quote.isError
@@ -247,9 +257,10 @@ function CheckoutPanel({ bundle }: Props) {
 
   return (
     <div className="rounded-lg border p-5">
+      {sale && <SaleBadge sale={sale} className="mb-2" />}
       <div className="flex items-baseline justify-between mb-4">
         {displayPrice
-          ? <span className="text-3xl font-bold">{displayPrice}</span>
+          ? <span className="flex items-baseline gap-2"><span className="text-3xl font-bold">{displayPrice}</span>{wasPrice && <WasPrice text={wasPrice} />}</span>
           : quoteError
             ? <span className="text-3xl font-bold text-muted-foreground">—</span>
             : <span className="h-9 w-28 animate-pulse rounded bg-muted inline-block" />}

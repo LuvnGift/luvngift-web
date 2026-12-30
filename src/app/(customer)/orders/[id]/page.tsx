@@ -223,6 +223,11 @@ export default function OrderDetailPage({ params }: Props) {
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Subtotal</span><span>{subtotal}</span>
                 </div>
+                {order.sale && order.salePercent ? (
+                  <p className="text-xs text-red-700">
+                    Bought in {order.sale.name}: {order.salePercent}% off, already in the subtotal.
+                  </p>
+                ) : null}
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Tax</span><span>{tax}</span>
                 </div>
