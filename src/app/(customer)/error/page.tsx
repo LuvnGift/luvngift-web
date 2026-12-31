@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { GoBackButton } from './go-back-button';
 
 export const metadata: Metadata = {
+  // The root layout's template adds " | Luvngift".
   title: 'Something went wrong',
   robots: { index: false, follow: false },
 };
