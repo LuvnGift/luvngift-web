@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyticsAllowed } from './analytics-consent';
-import { cleanPageLocation, isPrivatePath } from './analytics';
+import { analyticsIdentity, cleanPageLocation, gaBlocked, isPrivatePath } from './analytics';
 
 describe('analyticsAllowed', () => {
   it('the visitor’s own answer always wins', () => {
@@ -41,5 +41,37 @@ describe('what Google may see of an address', () => {
     expect(isPrivatePath('/vendors-we-love')).toBe(false);
     expect(isPrivatePath('/become-a-vendor')).toBe(false);
     expect(isPrivatePath('/admin')).toBe(true);
+  });
+});
+
+describe('who analytics may follow', () => {
+  it('waits while a signed-in account is still loading', () => {
+    // Its first page view used to go out as a visitor's, team accounts included.
+    expect(analyticsIdentity(true, null)).toBe('pending');
+  });
+
+  it('follows visitors and customers, never a team account', () => {
+    expect(analyticsIdentity(false, null)).toBe('visitor');
+    expect(analyticsIdentity(true, { role: 'CUSTOMER' })).toBe('customer');
+    expect(analyticsIdentity(true, { role: 'ADMIN' })).toBe('team');
+    expect(analyticsIdentity(true, { role: 'STAFF' })).toBe('team');
+  });
+});
+
+describe('when GA is switched off entirely', () => {
+  it('on a page whose address is a credential or the team’s', () => {
+    // GA's automatic events read the raw address, so they must not run here.
+    expect(gaBlocked(false, 'https://www.luvngift.com/vendor/orders/secret-token')).toBe(true);
+    expect(gaBlocked(false, 'https://www.luvngift.com/unsubscribe/secret-token')).toBe(true);
+    expect(gaBlocked(false, 'https://www.luvngift.com/reset-password?token=secret')).toBe(true);
+    expect(gaBlocked(false, 'https://www.luvngift.com/admin/orders')).toBe(true);
+  });
+
+  it('for a team account anywhere', () => {
+    expect(gaBlocked(true, 'https://www.luvngift.com/occasions')).toBe(true);
+  });
+
+  it('never on an ordinary page for a visitor or customer', () => {
+    expect(gaBlocked(false, 'https://www.luvngift.com/occasions?utm_source=instagram')).toBe(false);
   });
 });

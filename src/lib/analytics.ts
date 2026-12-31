@@ -17,8 +17,12 @@ export { bundleItem, type AnalyticsItem } from '@/lib/analytics-items';
  *    the query string, and pages whose address is a credential (vendor and
  *    bank-details links, unsubscribe, password reset, email verification) or
  *    that belong to the team (/admin, /ops) are never sent at all.
- *    → In GA4, Data streams → Enhanced measurement → "Page changes based on
- *      browser history events" must be OFF, or SPA navigations count twice.
+ *    → In GA4, Data streams → Enhanced measurement must be OFF (it is, since
+ *      2026-12-31): its history page views count every page twice, and its
+ *      events (scrolls, clicks) would carry the page's raw address.
+ *  - GA's own automatic events (time on page) read the address from the
+ *    browser, not from us. So the cleaned address is `set` for every event,
+ *    and on a private page GA is switched off entirely (`gaBlocked`).
  *  - Team accounts (ADMIN, STAFF) are not tracked: their browsing would read
  *    as customer behaviour.
  *  - `user_id` is our internal user id, never an email.
@@ -63,10 +67,55 @@ declare global {
 
 let teamAccount = false;
 let initialised = false;
+let currentHref = '';
+
+/** GA sends nothing for a team account, nor on a page whose address is private. */
+export function gaBlocked(team: boolean, href: string): boolean {
+  return team || cleanPageLocation(href) === null;
+}
+
+/**
+ * Who is browsing, as far as analytics care. `pending` = signed in (the
+ * session cookie says so) but the account has not loaded yet: nothing may be
+ * sent until it has, or a team account's first page view goes out as a
+ * visitor's (production, 2026-12-31).
+ */
+export type AnalyticsIdentity = 'pending' | 'visitor' | 'customer' | 'team';
+
+export function analyticsIdentity(isAuthenticated: boolean, user: { role?: string | null } | null): AnalyticsIdentity {
+  if (user) return user.role === 'CUSTOMER' ? 'customer' : 'team';
+  return isAuthenticated ? 'pending' : 'visitor';
+}
+
+/**
+ * Google's own switch (`window['ga-disable-<ID>']`): while it is true gtag
+ * sends nothing at all, including GA's automatic "enhanced measurement"
+ * events, which never pass through `canSend`.
+ */
+function setGaDisabled(disabled: boolean): void {
+  if (typeof window === 'undefined' || !GA_MEASUREMENT_ID) return;
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA_MEASUREMENT_ID}`] = disabled;
+}
+
+/** Switch GA off or on for this page, and give its events the cleaned address. */
+function applyGate(): void {
+  if (typeof window === 'undefined') return;
+  const href = currentHref || window.location.href;
+  setGaDisabled(gaBlocked(teamAccount, href));
+  const clean = cleanPageLocation(href);
+  if (initialised && clean && window.gtag) window.gtag('set', { page_location: clean });
+}
+
+/** Called by the loader on every page, before anything is sent for it. */
+export function setAnalyticsPage(href: string): void {
+  currentHref = href;
+  applyGate();
+}
 
 /** Called by the loader when the signed-in user is known. */
 export function setAnalyticsUser(user: { id: string; role?: string | null } | null): void {
   teamAccount = Boolean(user?.role && user.role !== 'CUSTOMER');
+  applyGate();
   if (!initialised || !window.gtag || !GA_MEASUREMENT_ID) return;
   window.gtag('config', GA_MEASUREMENT_ID, {
     user_id: user && !teamAccount ? user.id : null,
@@ -97,6 +146,7 @@ export function initGtag(userId: string | null): void {
     ...(userId && !teamAccount ? { user_id: userId } : {}),
   });
   initialised = true;
+  applyGate();
 }
 
 function canSend(): boolean {
