@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { type CustomOrderInput } from '@luvngift/shared';
 import { useCreateCustomOrder } from '@/hooks/use-orders';
+import { track } from '@/lib/analytics';
 import { useAuthStore } from '@/store/auth.store';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
@@ -215,6 +216,7 @@ export default function CustomGiftPage() {
 
     try {
       await submitCustomOrder(payload);
+      track('generate_lead', { lead_type: 'custom_gift', occasion: payload.occasionType });
       clearPendingCheckout();
       setIsSubmitted(true);
       toast.success('Custom gift request submitted!');

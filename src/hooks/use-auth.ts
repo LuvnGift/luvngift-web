@@ -9,6 +9,8 @@ import { disconnectSocket } from '@/lib/socket';
 import type { LoginInput, RegisterInput } from '@luvngift/shared';
 import { postSignInPath, withRedirect } from '@/lib/auth-return';
 import { clearPendingCheckout } from '@/lib/pending-checkout';
+import { signupTrafficSource, withSource } from '@/lib/traffic-attribution';
+import { track } from '@/lib/analytics';
 
 export const useLogin = (opts?: { onError?: (err: any) => void }) => {
   const router = useRouter();
@@ -28,6 +30,7 @@ export const useLogin = (opts?: { onError?: (err: any) => void }) => {
         return;
       }
       setUser(data.user);
+      if (data.user?.role === 'CUSTOMER') track('login', { method: 'email' });
       // ?redirect= if given (same-site only), else a checkout this browser saved
       // before sign-in, else home / the dashboard.
       const redirect = postSignInPath(searchParams.get('redirect'), data.user?.role);
@@ -47,8 +50,11 @@ export const useRegister = (redirect?: string | null) => {
   const router = useRouter();
   return useMutation({
     mutationFn: (data: RegisterInput) =>
-      api.post('/api/v1/auth/register', data).then((r) => r.data.data),
-    onSuccess: () => router.push(withRedirect('/login?registered=true', redirect)),
+      api.post('/api/v1/auth/register', { ...data, ...withSource(signupTrafficSource()) }).then((r) => r.data.data),
+    onSuccess: () => {
+      track('sign_up', { method: 'email' });
+      router.push(withRedirect('/login?registered=true', redirect));
+    },
   });
 };
 

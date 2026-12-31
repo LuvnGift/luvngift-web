@@ -1,3 +1,5 @@
+import { TrackOnView } from '@/components/analytics/track-on-view';
+import { bundleItem } from '@/lib/analytics-items';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Clock } from 'lucide-react';
@@ -182,6 +184,10 @@ export default async function BundleDetailPage({ params }: Props) {
             item list. The panel is a client island (currency, Stripe). */}
         <div className="space-y-6">
           <PurchasePanel bundle={bundle} />
+          <TrackOnView
+            event="view_item"
+            params={{ currency: 'USD', value: bundle.price / 100, items: [bundleItem(bundle, bundle.price / 100)] }}
+          />
           {bundle.items?.length > 0 && <BundleItemsList items={bundle.items} />}
         </div>
       </div>

@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Wand2, Check } from 'lucide-react';
 import { BundleCard } from '@/components/bundles/bundle-card';
+import { TrackOnView } from '@/components/analytics/track-on-view';
+import { bundleItem } from '@/lib/analytics-items';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
@@ -171,6 +173,14 @@ export default async function OccasionDetailPage({ params }: Props) {
         )}
       </div>
 
+      <TrackOnView
+        event="view_item_list"
+        params={{
+          item_list_id: `occasion-${slug}`,
+          item_list_name: occasion.name,
+          items: bundles.map((b, i) => ({ ...bundleItem(b, b.price / 100), index: i })),
+        }}
+      />
       {bundles.length > 0 ? (
         <>
           <h2 className="text-xl font-semibold mb-6">Available bundles</h2>
