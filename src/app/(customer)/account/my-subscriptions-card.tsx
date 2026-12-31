@@ -317,7 +317,7 @@ function Deliveries({ deliveries }: { deliveries: SubscriptionDelivery[] }) {
           <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2">
             <div className="min-w-0">
               <Link href={`/orders/${d.id}`} className="font-medium hover:underline">
-                {formatDate(d.deliveryProofAt ?? d.preferredDeliveryDate ?? d.createdAt)}
+                {formatDate(d.deliveryProofAt ?? d.deliveryWindowFrom ?? d.preferredDeliveryDate ?? d.createdAt)}
               </Link>
               <span className="text-muted-foreground"> · {DELIVERY_STATUS[d.status] ?? d.status}</span>
             </div>

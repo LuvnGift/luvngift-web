@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { shortId, type PartnerProofSource } from '@luvngift/shared';
+import { promisedDelivery, shortId, type PartnerProofSource } from '@luvngift/shared';
 import {
   Camera,
   CheckCircle2,
@@ -53,7 +53,10 @@ interface VendorOrder extends PartnerState {
   dietaryNotes: string | null;
   /** Subscription cycles only; null for one-off orders. */
   substitutionPreference: SubstitutionPreference | null;
+  /** The buyer's date, when they chose one. Otherwise deliver within the window. */
   preferredDeliveryDate: string | null;
+  deliveryWindowFrom: string | null;
+  deliveryWindowTo: string | null;
   hasProof: boolean;
   canMarkShipped: boolean;
   canUploadProof: boolean;
@@ -254,6 +257,7 @@ export function VendorOrderClient({ token }: { token: string }) {
           <br />
           {order.deliveryCity}, {order.deliveryState}
         </p>
+        <DeliverWhen order={order} />
         {/* A tel: link rather than text — the vendor is on the phone they will call from. */}
         <a
           href={`tel:${order.recipientPhone}`}
@@ -435,6 +439,18 @@ export function VendorOrderClient({ token }: { token: string }) {
  * Shown above the contents, because it governs what may go in the box. Dietary
  * flags override the substitution preference: no replacement may cross them.
  */
+/** When to deliver: the buyer's date, or the window promised at checkout. */
+function DeliverWhen({ order }: { order: VendorOrder }) {
+  const promised = promisedDelivery(order);
+  if (!promised) return null;
+  return (
+    <p className="mt-2 text-sm">
+      <span className="text-muted-foreground">{promised.kind === 'CHOSEN' ? 'Deliver on: ' : 'Deliver between: '}</span>
+      <span className="font-medium">{promised.label}</span>
+    </p>
+  );
+}
+
 function RecipientNeeds({ order }: { order: VendorOrder }) {
   const hasDietary = order.dietaryFlags.length > 0 || Boolean(order.dietaryNotes);
   if (!hasDietary && !order.substitutionPreference) return null;

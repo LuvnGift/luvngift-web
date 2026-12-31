@@ -143,7 +143,7 @@ export default function OpsOrderPage() {
           <Row label="Name">{order.recipientName}</Row>
           <Row label="Phone"><a href={`tel:${order.recipientPhone}`} className="underline">{order.recipientPhone}</a></Row>
           <Row label="Address">{order.deliveryStreet}, {order.deliveryCity}, {order.deliveryState}</Row>
-          <Row label="Due by">{formatDate(order.dueBy)}{order.preferredDeliveryDate ? ' (date chosen by the buyer)' : ''}</Row>
+          <Row label="Due by">{formatDate(order.dueBy)}{order.preferredDeliveryDate ? ' (date chosen by the buyer)' : ' (end of the promised window)'}</Row>
           {order.personalMessage && <Row label="Gift message">{order.personalMessage}</Row>}
           {order.specialInstructions && <Row label="Instructions">{order.specialInstructions}</Row>}
           <ConfirmRecipient order={order} />

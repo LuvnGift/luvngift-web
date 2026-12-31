@@ -6,7 +6,7 @@
  */
 
 import { Gift, MapPin, Package, User } from 'lucide-react';
-import { formatMoney } from '@luvngift/shared';
+import { formatDeliveryWindow, formatMoney } from '@luvngift/shared';
 import { BundleEditSection } from '../bundle-edit-section';
 import { ReviewRequestSection } from '../review-request-section';
 import { Block, Panel, Row } from './panel';
@@ -30,7 +30,11 @@ function AtAGlance({ order }: { order: any }) {
         </Row>
         <Row label="Partner">{order.vendor?.name ?? <span className="italic text-muted-foreground">Not assigned</span>}</Row>
         <Row label="Placed">{day(order.createdAt)}</Row>
-        {order.preferredDeliveryDate && <Row label="Deliver on">{day(order.preferredDeliveryDate)}</Row>}
+        {/* Only a date the buyer picked; the window is what we promised either way. */}
+        {order.preferredDeliveryDate && <Row label="Buyer asked for">{day(order.preferredDeliveryDate)}</Row>}
+        {order.deliveryWindowFrom && order.deliveryWindowTo && (
+          <Row label="Promised">{formatDeliveryWindow(order.deliveryWindowFrom, order.deliveryWindowTo)}</Row>
+        )}
       </div>
     </Panel>
   );
