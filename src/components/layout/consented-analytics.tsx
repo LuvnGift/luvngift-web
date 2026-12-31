@@ -9,7 +9,8 @@ import {
   isAnalyticsAllowed, onAnalyticsAllowedChange, startAnalyticsConsent,
 } from '@/lib/analytics-consent';
 import {
-  deleteGaCookies, GA_MEASUREMENT_ID, gaEnabled, initGtag, setAnalyticsUser, trackPageView,
+  analyticsIdentity, deleteGaCookies, GA_MEASUREMENT_ID, gaEnabled, initGtag, setAnalyticsPage, setAnalyticsUser,
+  trackPageView,
 } from '@/lib/analytics';
 import { captureLanding, clearStoredAttribution, persistAttribution } from '@/lib/traffic-attribution';
 import { useAuthStore } from '@/store/auth.store';
@@ -29,7 +30,11 @@ import { useAuthStore } from '@/store/auth.store';
 export function ConsentedAnalytics() {
   const [allowed, setAllowed] = useState(false);
   const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const pathname = usePathname();
+  // GA waits until we know who is signed in, and never loads for a team account.
+  const identity = analyticsIdentity(isAuthenticated, user);
+  const gaReady = allowed && gaEnabled && (identity === 'visitor' || identity === 'customer');
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -54,28 +59,38 @@ export function ConsentedAnalytics() {
   }, []);
 
   // GA4 is set up the moment it is allowed, with whoever is signed in.
+  // The page first: on a private one GA is off before anything can be sent.
   useEffect(() => {
-    if (!allowed || !gaEnabled) return;
-    // Who first (a team account is never tracked), then set up once; a later
-    // sign-in or sign-out only updates the user.
+    setAnalyticsPage(window.location.href);
+  }, [pathname]);
+
+  // Then who: a team account signing in on a page where GA is already loaded
+  // switches it off entirely (setAnalyticsUser), so nothing more is sent.
+  useEffect(() => {
+    if (!allowed || !gaEnabled || identity === 'pending') return;
     setAnalyticsUser(user ? { id: user.id, role: user.role } : null);
+  }, [allowed, identity, user]);
+
+  // Set up once; a later sign-in or sign-out only updates the user.
+  useEffect(() => {
+    if (!gaReady) return;
     initGtag(user?.role === 'CUSTOMER' ? user.id : null);
-  }, [allowed, user]);
+  }, [gaReady, user]);
 
   // Our own page views (see lib/analytics). The title is read a tick later,
   // after the new page has set it.
   useEffect(() => {
-    if (!allowed || !gaEnabled) return;
+    if (!gaReady) return;
     const t = window.setTimeout(() => trackPageView(window.location.href, document.title), 0);
     return () => window.clearTimeout(t);
-  }, [allowed, pathname]);
+  }, [gaReady, pathname]);
 
   if (!allowed) return null;
   return (
     <>
       <Analytics />
       <SpeedInsights />
-      {gaEnabled && (
+      {gaReady && (
         <Script
           id="ga4"
           src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID!)}`}
