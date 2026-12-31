@@ -9,6 +9,7 @@ import { ApplyForm } from './apply-form';
 import { EMPLOYMENT_LABELS } from '../constants';
 import { fetchResourceOrNull } from '@/lib/api-fetch';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
+import { openGraphFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `${BASE_URL}/careers/${slug}` },
-    openGraph: { title, description, url: `${BASE_URL}/careers/${slug}`, type: 'website' },
+    openGraph: openGraphFor({ title, description, url: `${BASE_URL}/careers/${slug}` }),
   };
 }
 

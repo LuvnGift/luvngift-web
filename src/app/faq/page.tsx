@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FaqSection } from '@/components/seo/faq-section';
 import { GENERAL_FAQS } from '@/content/faqs';
 import { Gift } from 'lucide-react';
+import { openGraphFor, twitterFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 
@@ -14,18 +15,18 @@ export const metadata: Metadata = {
   description:
     'Everything you need to know about sending gifts to Nigeria with Luvngift — delivery times, areas covered, currencies, payment security, tracking, and custom gifts.',
   alternates: { canonical: `${BASE_URL}/faq` },
-  openGraph: {
+  openGraph: openGraphFor({
     title: 'FAQ | Luvngift',
     description:
       'Answers to common questions about sending curated gift bundles to loved ones in Nigeria from the diaspora.',
     url: `${BASE_URL}/faq`,
     type: 'website',
-  },
-  twitter: {
+  }),
+  twitter: twitterFor({
     card: 'summary_large_image',
     title: 'FAQ | Luvngift',
     description: 'How sending gifts to Nigeria with Luvngift works — delivery, payment, tracking, and more.',
-  },
+  }),
 };
 
 export default function FaqPage() {

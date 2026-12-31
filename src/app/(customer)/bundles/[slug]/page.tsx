@@ -7,13 +7,14 @@ import { BundleItemsList } from './bundle-items-list';
 import { BundleGallery } from './bundle-gallery';
 import { FaqSection } from '@/components/seo/faq-section';
 import { fetchResourceOrNull, serverApiHeaders } from '@/lib/api-fetch';
-import { formatDeliveryRange } from '@luvngift/shared';
+import { formatDeliveryRange, isSaleLive, salePrice } from '@luvngift/shared';
 import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import type { FAQ } from '@/content/faqs';
 import type { Bundle } from '@luvngift/shared';
 import { RatingSummary } from '@/components/reviews/rating-summary';
 import { BundleReviews } from '@/components/reviews/bundle-reviews';
 import { aggregateRatingFor } from '@/lib/review-jsonld';
+import { openGraphFor, twitterFor } from '@/lib/share-metadata';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.luvngift.com';
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -66,6 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const title = `${bundle.name} — Gift Bundle to Nigeria`;
+  const image = bundle.images?.[0];
   const description =
     bundle.description ??
     `Send the ${bundle.name} gift bundle to Nigeria. Curated and delivered by Luvngift.`;
@@ -74,16 +76,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `${BASE_URL}/bundles/${slug}` },
-    openGraph: {
+    openGraph: openGraphFor({
       title,
       description,
       url: `${BASE_URL}/bundles/${slug}`,
       type: 'website',
-      images: bundle.images?.[0]
-        ? [{ url: bundle.images[0], width: 1200, height: 630, alt: bundle.name }]
-        : undefined,
-    },
-    twitter: { card: 'summary_large_image', title, description },
+      images: image ? [{ url: image, width: 1200, height: 630, alt: bundle.name }] : undefined,
+    }),
+    // Without its own image the card would show the site logo, not the bundle.
+    twitter: twitterFor({ title, description, images: image ? [image] : undefined }),
   };
 }
 
@@ -97,8 +98,10 @@ export default async function BundleDetailPage({ params }: Props) {
   }
 
 
-  // priceValidUntil — Google recommends an explicit date on Offers; default to ~1 year out.
-  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+  // While a sale runs, the Offer is the sale price, valid until the sale ends
+  // (the cache is purged then). Otherwise Google wants an explicit date; ~1 year out.
+  const sale = isSaleLive(bundle.sale) ? bundle.sale! : null;
+  const priceValidUntil = (sale ? new Date(sale.endsAt) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000))
     .toISOString()
     .slice(0, 10);
 
@@ -122,7 +125,7 @@ export default async function BundleDetailPage({ params }: Props) {
       // wrong currency to Google for every bundle, understating each price by
       // the USD→CAD spread in rich results.
       priceCurrency: 'USD',
-      price: (bundle.price / 100).toFixed(2),
+      price: ((sale ? salePrice(bundle.price, sale.percent) : bundle.price) / 100).toFixed(2),
       priceValidUntil,
       availability: 'https://schema.org/InStock',
       url: `${BASE_URL}/bundles/${slug}`,

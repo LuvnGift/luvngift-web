@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { formatMoney, type Bundle, type EditableItem, type EditedBundleLine } from '@luvngift/shared';
+import { formatMoney, salePrice, type Bundle, type EditableItem, type EditedBundleLine } from '@luvngift/shared';
 import { Button } from '@/components/ui/button';
 import { AddCatalogueItems, CatalogueLineList } from '@/components/catalogue/item-picker';
 import { Spinner } from '@/components/ui/spinner';
@@ -147,7 +147,17 @@ function PriceFooter({
           {pending && quote.data && <Spinner size="sm" className="ml-2 inline" />}
         </span>
       </div>
-      {!unedited && <p className="text-xs text-muted-foreground">The original bundle is {money(bundle.price)}.</p>}
+      {quote.data?.sale && (
+        <p className="text-xs text-muted-foreground">
+          Includes {quote.data.sale.name}: {quote.data.sale.percent}% off (was {money(quote.data.listUsdCents)}).
+        </p>
+      )}
+      {!unedited && (
+        <p className="text-xs text-muted-foreground">
+          The original bundle is{' '}
+          {money(quote.data?.sale ? salePrice(bundle.price, quote.data.sale.percent) : bundle.price)}.
+        </p>
+      )}
       {quote.data?.belowMinimum && (
         <p className="mt-1 text-xs text-destructive">
           A customised bundle must be at least {money(quote.data.minimumUsdCents)}. Add an item or two.

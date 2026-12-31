@@ -10,7 +10,7 @@ import { ChatWidget } from '@/components/chat/chat-widget';
 import { FaqSection } from '@/components/seo/faq-section';
 import { BundleCard } from '@/components/bundles/bundle-card';
 import { FeaturedReviews } from '@/components/reviews/featured-reviews';
-import { CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
+import { BUSINESS, CACHE_TAGS, CACHE_FALLBACK_SECONDS } from '@luvngift/shared';
 import { OccasionCard } from '@/components/occasions/occasion-card';
 import { GENERAL_FAQS } from '@/content/faqs';
 import type { Bundle, Occasion } from '@luvngift/shared';
@@ -52,7 +52,7 @@ const organizationJsonLd = {
     contactType: 'customer service',
   },
   areaServed: ['US', 'CA', 'GB'],
-  sameAs: [],
+  sameAs: Object.values(BUSINESS.social),
 };
 
 const websiteJsonLd = {

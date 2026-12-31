@@ -9,6 +9,7 @@ import { ConsentedAnalytics } from '@/components/layout/consented-analytics';
 import { StagingBanner } from '@/components/layout/staging-banner';
 import { MarketingOptInPrompt } from '@/components/marketing/marketing-opt-in-prompt';
 import { ResumeCheckoutPrompt } from '@/components/checkout/resume-checkout-prompt';
+import { SHARE_IMAGE } from '@/lib/share-metadata';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -50,21 +51,14 @@ export const metadata: Metadata = {
     title: 'Luvngift — Send Gifts to Loved Ones in Nigeria',
     description:
       'Send curated gift bundles and custom experiences to loved ones in Nigeria from the USA, Canada, or UK. Pay in CAD, USD, or GBP — we handle everything.',
-    images: [
-      {
-        url: '/images/luvngift.png',
-        width: 1200,
-        height: 630,
-        alt: 'Luvngift — Gift delivery to Nigeria',
-      },
-    ],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Luvngift — Send Gifts to Loved Ones in Nigeria',
     description:
       'Curated gift bundles and custom experiences delivered to Nigeria. Pay in CAD, USD, or GBP.',
-    images: ['/images/luvngift.png'],
+    images: [SHARE_IMAGE.url],
     creator: '@luvngift',
   },
   alternates: {

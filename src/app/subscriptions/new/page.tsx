@@ -6,7 +6,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { SubscribeFlow } from './subscribe-flow';
 
 export const metadata: Metadata = {
-  title: 'Start a Subscription — Luvngift',
+  title: 'Start a Subscription',
   description: 'Set up recurring grocery deliveries to your loved ones in Nigeria.',
   // Personalised checkout flow — nothing here belongs in an index.
   robots: { index: false, follow: false },

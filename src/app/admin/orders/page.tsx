@@ -21,7 +21,7 @@ import {
   withOrderListParams,
   type OrderListParams,
 } from '@/lib/admin-order-tabs';
-import { adminOrderHref, isOrderId } from '@/lib/admin-order-sections';
+import { adminOrderHref, asOrderSection, isOrderId } from '@/lib/admin-order-sections';
 import { CustomisedBadge } from './bundle-edit-section';
 import { QuoteStageBadge, assignBlock, statusColors } from './order-badges';
 import { AssignVendorDialog, UpdateStatusDialog } from './order-dialogs';
@@ -216,12 +216,14 @@ export default function AdminOrdersPage() {
   );
 
   // Admin alert emails (and older links) point at `?order=<id>`, from when an
-  // order opened as a dialog over this list. Send them to the order's own page.
+  // order opened as a dialog over this list. Send them to the order's own page,
+  // on the tab the link names (a message alert opens the conversation).
   const linkedOrderId = searchParams.get('order');
+  const linkedTab = asOrderSection(searchParams.get('tab'));
   const redirecting = isOrderId(linkedOrderId);
   useEffect(() => {
-    if (isOrderId(linkedOrderId)) router.replace(adminOrderHref(linkedOrderId));
-  }, [linkedOrderId, router]);
+    if (isOrderId(linkedOrderId)) router.replace(adminOrderHref(linkedOrderId, linkedTab));
+  }, [linkedOrderId, linkedTab, router]);
   const [updateOrder, setUpdateOrder] = useState<any>(null);
   const [assignOrder, setAssignOrder] = useState<any>(null);
 
