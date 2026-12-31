@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse, userAgent } from 'next/server';
+import type { NextFetchEvent, NextRequest } from 'next/server';
 import {
   adminRedirectFor,
   homeForRole,
@@ -10,6 +10,7 @@ import {
   staffRedirectFor,
 } from '@/lib/auth-redirect';
 import { isStaging } from '@/lib/app-env';
+import { landingEventFor, sendLanding } from '@/lib/landing-counter';
 
 // Routes that require the user to be logged in.
 // Note: /custom is intentionally public — guests can build a custom gift; auth is
@@ -105,7 +106,24 @@ function authRedirect(request: NextRequest) {
   return null;
 }
 
-export function middleware(request: NextRequest) {
+/** Counts an arrival from outside the site, after the response (lib/landing-counter). */
+function countLanding(request: NextRequest, event: NextFetchEvent) {
+  const ua = userAgent(request);
+  const landing = landingEventFor({
+    method: request.method,
+    url: request.url,
+    pathname: request.nextUrl.pathname,
+    host: request.nextUrl.host,
+    headers: request.headers,
+    isBot: ua.isBot,
+    deviceType: ua.device.type,
+  });
+  if (landing) event.waitUntil(sendLanding(landing));
+}
+
+export function middleware(request: NextRequest, event: NextFetchEvent) {
+  // Before any redirect: a visitor sent on to /login still arrived from somewhere.
+  countLanding(request, event);
   const { stale } = parseSessionCookie(request);
   const redirect = authRedirect(request);
   if (redirect) {
@@ -139,6 +157,18 @@ export function middleware(request: NextRequest) {
    * Sentry regions (o123.ingest.us.sentry.io, .de., ...) and stays empty —
    * granting nothing — when no DSN is configured.
    */
+  /**
+   * Google Analytics 4 (lib/analytics), production builds with a measurement
+   * id only. gtag.js comes from www.googletagmanager.com and sends to regional
+   * *.google-analytics.com / *.analytics.google.com hosts, hence the wildcards.
+   */
+  const gaEnabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim()) && !isStaging;
+  const gaScript = gaEnabled ? ' https://*.googletagmanager.com' : '';
+  const gaConnect = gaEnabled
+    ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com'
+    : '';
+  const gaImg = gaEnabled ? ' https://*.google-analytics.com https://*.googletagmanager.com' : '';
+
   const sentryIngestOrigin = (() => {
     const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
     if (!dsn) return '';
@@ -152,11 +182,11 @@ export function middleware(request: NextRequest) {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' https://js.stripe.com${isDev ? " 'unsafe-eval'" : ''}`,
+      `script-src 'self' 'unsafe-inline' https://js.stripe.com${gaScript}${isDev ? " 'unsafe-eval'" : ''}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://res.cloudinary.com https://*.stripe.com",
+      `img-src 'self' data: blob: https://res.cloudinary.com https://*.stripe.com${gaImg}`,
       "font-src 'self'",
-      `connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL} ${process.env.NEXT_PUBLIC_SOCKET_URL} ${(process.env.NEXT_PUBLIC_SOCKET_URL ?? '').replace(/^http/, 'ws')} https://api.stripe.com wss:${sentryIngestOrigin ? ` ${sentryIngestOrigin}` : ''}`,
+      `connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL} ${process.env.NEXT_PUBLIC_SOCKET_URL} ${(process.env.NEXT_PUBLIC_SOCKET_URL ?? '').replace(/^http/, 'ws')} https://api.stripe.com wss:${gaConnect}${sentryIngestOrigin ? ` ${sentryIngestOrigin}` : ''}`,
       "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
       "object-src 'none'",
       "base-uri 'self'",

@@ -34,6 +34,7 @@ import { useIsAdmin } from '@/hooks/use-is-admin';
 import { AdminShoppingBlocked } from '@/components/layout/admin-preview';
 import { formatPoints, pointsValue } from '@luvngift/shared';
 import { withRedirect } from '@/lib/auth-return';
+import { bundleItem, track } from '@/lib/analytics';
 import {
   clearPendingCheckout,
   markPendingCheckoutResumed,
@@ -146,7 +147,9 @@ function CheckoutPanel({ bundle }: Props) {
     setCheckoutOpen(true);
     setCheckoutStep(billing.needsBilling ? 'billing' : 'recipient');
     setOrder(null);
-  }, [returnPath, reset, billing.needsBilling]);
+    // Bundle.price is the US$ price of record, in cents.
+    track('begin_checkout', { currency: 'USD', value: bundle.price / 100, items: [bundleItem(bundle, bundle.price / 100)] });
+  }, [returnPath, reset, billing.needsBilling, bundle]);
 
   // Back from signing in or signing up with a checkout saved for this bundle:
   // reopen it once, filled in. Never submitted for them: they review and press
@@ -211,6 +214,12 @@ function CheckoutPanel({ bundle }: Props) {
         clearPendingCheckout();
         edit.clearSaved();
       }
+      track('add_shipping_info', {
+        currency: targetOrder.currency,
+        value: targetOrder.total / 100,
+        customised: Boolean(edit.lines),
+        items: [bundleItem(bundle, targetOrder.total / 100)],
+      });
       const intent = await createPaymentIntent({ orderId: targetOrder.id });
       setClientSecret(intent.clientSecret);
       setCheckoutStep('payment');
@@ -318,7 +327,14 @@ function CheckoutPanel({ bundle }: Props) {
 
           {/* Step 0 — Billing address, only when the account has none yet */}
           {checkoutStep === 'billing' && (
-            <BillingAddressForm submitLabel="Continue" silent onSaved={() => setCheckoutStep('recipient')} />
+            <BillingAddressForm
+              submitLabel="Continue"
+              silent
+              onSaved={() => {
+                track('billing_saved', { item_id: bundle.id });
+                setCheckoutStep('recipient');
+              }}
+            />
           )}
 
           {/* Step 1 — Recipient details */}
@@ -483,6 +499,7 @@ function useBundleEdit(bundle: Bundle) {
   }, [bundle.id, bundle.editable]);
   const quote = useBundleQuote(bundle.id, lines);
   const apply = (next: EditedBundleLine[] | null) => {
+    if (next) track('customise_bundle', { item_id: bundle.id, item_name: bundle.name, lines: next.length });
     setLines(next);
     saveEdit(bundle.id, next);
   };
@@ -591,6 +608,7 @@ function StripePaymentForm({
   const handlePay = async () => {
     if (!stripe || !elements) return;
     setIsProcessing(true);
+    track('add_payment_info', { order_kind: 'bundle' });
 
     const { error } = await stripe.confirmPayment({
       elements,

@@ -7,6 +7,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
 import { takeGoogleOptIn } from '@/lib/google-signup-consent';
 import { postSignInPath, takeGoogleReturn } from '@/lib/auth-return';
+import { signupTrafficSource, withSource } from '@/lib/traffic-attribution';
+import { track } from '@/lib/analytics';
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -37,9 +39,12 @@ export default function AuthCallbackPage() {
         const r = await api.post('/api/v1/auth/oauth/exchange', {
           code,
           ...(marketingOptIn ? { marketingOptIn: true } : {}),
+          // Recorded by the API only when this is the account's first sign-in.
+          ...withSource(signupTrafficSource()),
         });
         const user = r.data.data.user;
         setUser(user);
+        if (user.role === 'CUSTOMER') track('login', { method: 'google' });
 
         // Fresh page load (OAuth redirect) so the Router Cache is already empty.
         // Back to where they were: the page that sent them to sign in, else a

@@ -32,6 +32,7 @@ import {
   Inbox,
   HandCoins,
   Bell,
+  Radar,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,7 @@ const NAV_ITEMS = [
   { href: '/admin/chat', label: 'Support Chat', icon: MessageSquare },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   { href: '/admin/marketing', label: 'Marketing', icon: Megaphone },
+  { href: '/admin/sources', label: 'Sources', icon: Radar },
   { href: '/admin/careers', label: 'Careers', icon: Briefcase },
   { href: '/admin/roadmap', label: 'Roadmap', icon: Map },
   { href: '/admin/admin-access', label: 'Team Access', icon: ShieldCheck },
