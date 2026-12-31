@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { analyticsAllowed } from './analytics-consent';
 import { analyticsIdentity, cleanPageLocation, gaBlocked, isPrivatePath } from './analytics';
 
@@ -73,5 +73,29 @@ describe('when GA is switched off entirely', () => {
 
   it('never on an ordinary page for a visitor or customer', () => {
     expect(gaBlocked(false, 'https://www.luvngift.com/occasions?utm_source=instagram')).toBe(false);
+  });
+});
+
+describe('GA set-up', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('switches GA’s own page view off site-wide, before configuring the tag', async () => {
+    // In `config` alone our real tag ignored it and counted every direct page load twice.
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'G-TEST000000');
+    vi.stubGlobal('window', { location: { href: 'https://www.luvngift.com/faq' } });
+    const { initGtag } = await import('./analytics');
+
+    initGtag(null);
+
+    const calls = ((window as unknown as { dataLayer: IArguments[] }).dataLayer).map((a) => Array.from(a));
+    const set = calls.findIndex((c) => c[0] === 'set' && (c[1] as { send_page_view?: boolean })?.send_page_view === false);
+    const config = calls.findIndex((c) => c[0] === 'config');
+    expect(set).toBeGreaterThan(-1);
+    expect(set).toBeLessThan(config);
   });
 });

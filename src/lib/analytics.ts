@@ -138,6 +138,11 @@ export function initGtag(userId: string | null): void {
     ad_user_data: 'denied',
     ad_personalization: 'denied',
   });
+  // Site-wide, not only in `config`: with our real tag, GA sent its own page
+  // view at start-up whenever this was set in `config` alone, so every page
+  // opened directly counted twice (ours + GA's). Verified 2026-12-31 against
+  // G-8FTKV2L1BF: config alone → 2 page views, this `set` first → 1.
+  window.gtag('set', { send_page_view: false });
   window.gtag('js', new Date());
   window.gtag('config', GA_MEASUREMENT_ID, {
     send_page_view: false,
