@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
+import { orderTrafficSource, withSource } from '@/lib/traffic-attribution';
 
 import type { input } from 'zod';
 import type {
@@ -147,7 +148,8 @@ export const useBasketQuote = (
 export const useCreateSubscription = () => {
   const qc = useQueryClient();
   return useMutation<CreateSubscriptionResult, Error, CreateSubscriptionInput>({
-    mutationFn: (data) => api.post('/api/v1/subscriptions', data).then((r) => r.data.data),
+    mutationFn: (data) =>
+      api.post('/api/v1/subscriptions', { ...data, ...withSource(orderTrafficSource()) }).then((r) => r.data.data),
     onError: (err: any) => {
       // A basket price that moved since it was shown: fetch the new one.
       qc.invalidateQueries({ queryKey: ['subscriptions', 'basket-quote'] });

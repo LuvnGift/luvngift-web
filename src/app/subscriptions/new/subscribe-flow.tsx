@@ -42,6 +42,7 @@ import { boxFill, type BoxFill } from '@luvngift/shared';
 import { BoxPicker } from '@/components/subscriptions/box-picker';
 import { useUserCurrency } from '@/hooks/use-exchange-rates';
 import { pickPrice } from '@/components/subscriptions/plan-price';
+import { track } from '@/lib/analytics';
 import { longDate, previewChargeDate } from '@luvngift/shared';
 import { OFFERED_INTERVALS, cadenceLabel, cadenceTitle, type OfferedInterval } from '@luvngift/shared';
 
@@ -206,6 +207,15 @@ export function SubscribeFlow() {
   const yearly = billing === 'ANNUAL' && annualOffered;
   const price = pickPrice(plan.prices, interval, buyerCurrency, yearly ? 'ANNUAL' : 'PER_DELIVERY');
 
+  /** What GA4 hears about this subscription (no money: a basket's price is the subscriber's own). */
+  const subscriptionAnalytics = () => ({
+    plan_id: plan.id,
+    plan_name: plan.name,
+    interval,
+    billing: yearly ? 'ANNUAL' : 'PER_DELIVERY',
+    later_start: startChoice === 'date' && Boolean(firstDeliveryDate),
+  });
+
   const handleSubscribe = async () => {
     if (!addressId) return;
     // A curated box is the plan's own contents: the API ignores items for it.
@@ -233,6 +243,7 @@ export function SubscribeFlow() {
       } else {
         // Nothing to confirm: a zero-value first invoice, or a later start
         // with a card already on file.
+        track('subscription_start', subscriptionAnalytics());
         toast.success(
           result.startsAt ? `Subscription booked. It starts on ${longDate(result.startsAt)}.` : 'Subscription active',
         );
@@ -291,7 +302,12 @@ export function SubscribeFlow() {
 
         {step === 'payment' && clientSecret && (
           <CheckoutElements clientSecret={clientSecret}>
-            <PaymentStep onBack={() => setStep('box')} intentType={intentType} startsAt={startsAt} />
+            <PaymentStep
+              onBack={() => setStep('box')}
+              intentType={intentType}
+              startsAt={startsAt}
+              analytics={subscriptionAnalytics()}
+            />
           </CheckoutElements>
         )}
       </div>
@@ -868,8 +884,10 @@ function PaymentStep({
   onBack,
   intentType,
   startsAt,
+  analytics,
 }: {
   onBack: () => void;
+  analytics: Record<string, unknown>;
   /** 'setup' for a later start: the card is checked and saved, not charged. */
   intentType: 'setup' | 'payment';
   startsAt: string | null;
@@ -883,6 +901,7 @@ function PaymentStep({
   const handlePay = async () => {
     if (!stripe || !elements) return;
     setProcessing(true);
+    track('add_payment_info', { order_kind: 'subscription' });
 
     const confirmParams = { return_url: `${window.location.origin}${AFTER_SUBSCRIBE}` };
     const { error } = deferred
@@ -895,6 +914,7 @@ function PaymentStep({
       );
       setProcessing(false);
     } else {
+      track('subscription_start', analytics);
       toast.success(
         deferred && startsAt
           ? `Subscription booked. It starts on ${longDate(startsAt)}.`

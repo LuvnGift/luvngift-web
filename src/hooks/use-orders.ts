@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { Order, PaginatedResponse, CreateOrderInput, CustomOrderInput } from '@luvngift/shared';
 import { toast } from 'sonner';
+import { orderAttribution } from '@/lib/traffic-attribution';
 import type { OrderConversation, QuoteAction } from '@luvngift/shared';
 
 export const useMyOrders = (page = 1) =>
@@ -22,7 +23,7 @@ export const useOrder = (id: string) =>
 export const useCreateOrder = () => {
   const qc = useQueryClient();
   return useMutation<Order, Error, CreateOrderInput>({
-    mutationFn: (data) => api.post('/api/v1/orders', data).then((r) => r.data.data),
+    mutationFn: (data) => api.post('/api/v1/orders', { ...data, ...orderAttribution() }).then((r) => r.data.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
     // A 401 is the checkout's to handle (it keeps the details and sends the
     // buyer to sign in); "Authentication required" told them nothing useful.
@@ -50,7 +51,8 @@ export const useCreateCustomOrder = () => {
   // deliveryStreet is part of customOrderSchema from @luvngift/shared >= 1.4.0;
   // intersect it so this compiles before the updated package is installed here.
   return useMutation<Order, Error, CustomOrderInput & { deliveryStreet?: string }>({
-    mutationFn: (data) => api.post('/api/v1/orders/custom', data).then((r) => r.data.data),
+    mutationFn: (data) =>
+      api.post('/api/v1/orders/custom', { ...data, ...orderAttribution() }).then((r) => r.data.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
     onError: (err: any) => toast.error(err?.response?.data?.error?.message ?? 'Failed to submit request.'),
   });

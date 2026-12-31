@@ -22,7 +22,7 @@ export default function PrivacyPage() {
   const mail = <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>;
 
   return (
-    <LegalPage title="Privacy Policy" updated="December 3, 2026">
+    <LegalPage title="Privacy Policy" updated="December 30, 2026">
       <p>
         This policy explains how {BUSINESS.legalName}, trading as {BUSINESS.tradingName} (&quot;we&quot;,
         &quot;us&quot;), handles personal information when you use our website, our mobile app, or
@@ -141,11 +141,22 @@ export default function PrivacyPage() {
           fix it. These reports exclude cookies and form contents.
         </li>
         <li>
-          Visit and page-speed statistics, <strong>only if you accept analytics</strong> in our
-          cookie banner. See our <Link href="/cookie-policy">Cookie Policy</Link>.
+          How you found us: the site, search engine, social network or campaign link that brought
+          you, and the page you arrived on. It is recorded with your account when you sign up and
+          with each order and subscription.
+        </li>
+        <li>
+          Analytics: the pages you view and steps such as starting checkout, your device and
+          approximate location, through Google Analytics and Vercel. Where the law requires it
+          (the UK, the European Union and Quebec) these run <strong>only if you accept
+          analytics</strong>; elsewhere they may run unless you turn them off. See our{' '}
+          <Link href="/cookie-policy">Cookie Policy</Link>.
         </li>
       </ul>
-      <p>We do not collect your precise location, and the mobile app does not track you.</p>
+      <p>
+        We do not collect your precise location. The mobile app does not track you; we only record
+        that a sign-up or order was made in the app.
+      </p>
 
       <h2>2. How we use it</h2>
       <ul>
@@ -165,6 +176,10 @@ export default function PrivacyPage() {
         <li>To review job, vendor and partner applications, and vet our fulfilment partners</li>
         <li>To pay our fulfilment partners and keep a record of their work</li>
         <li>To prevent fraud, keep our services secure, and find and fix faults</li>
+        <li>
+          To understand how people find us and use the site, and which searches, social networks,
+          partners and campaigns bring customers, so we know where to improve and where to spend
+        </li>
         <li>To keep the tax and accounting records the law requires</li>
       </ul>
       <p>
@@ -206,11 +221,13 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Legitimate interests:</strong> to deliver a gift to its recipient, prevent fraud,
-          secure our systems and fix faults
+          secure our systems and fix faults, and to record how you found us with your account and
+          orders, and count visits without cookies
         </li>
         <li>
-          <strong>Consent:</strong> for analytics, for marketing emails, for dietary or religious
-          requirements, and for publishing a review you write. You can withdraw your consent at any time.
+          <strong>Consent:</strong> for analytics cookies, for marketing emails, for dietary or
+          religious requirements, and for publishing a review you write. You can withdraw your
+          consent at any time.
         </li>
       </ul>
       <p>
@@ -239,11 +256,16 @@ export default function PrivacyPage() {
         <li><strong>Cloudinary</strong>: storing images, delivery photos, purchase receipts, invoices and CVs</li>
         <li><strong>Neon</strong>: database hosting</li>
         <li><strong>Railway</strong>: hosting our servers</li>
-        <li><strong>Vercel</strong>: hosting our website, and analytics if you accept them</li>
+        <li><strong>Vercel</strong>: hosting our website, and its visit and page-speed analytics</li>
         <li><strong>Upstash</strong>: the job queue that sends emails and messages</li>
         <li><strong>Sentry</strong>: website error reports</li>
         <li><strong>Axiom</strong>: server logs</li>
         <li><strong>Google</strong>: sign-in, if you choose to sign in with Google</li>
+        <li>
+          <strong>Google Analytics</strong> (Google): website analytics, when they run for you (see
+          section 1). It receives our account number for you, never your name or email, and our
+          order references and amounts when you pay. Its advertising features are off.
+        </li>
       </ul>
 
       <h3>Everyone, if you publish a review</h3>
@@ -311,6 +333,15 @@ export default function PrivacyPage() {
         <li>
           <strong>Server logs and error reports:</strong> up to 90 days
         </li>
+        <li>
+          <strong>How you found us:</strong> kept with your account, orders and subscriptions.
+          When you delete your account, the Google Analytics identifiers linked to them are
+          removed.
+        </li>
+        <li>
+          <strong>Google Analytics:</strong> 14 months, then deleted by Google. Counts of visits we
+          make without cookies hold nothing that identifies you and are kept as statistics.
+        </li>
       </ul>
 
       <h2>7. How we protect it</h2>
@@ -355,8 +386,9 @@ export default function PrivacyPage() {
 
       <h2>10. Cookies</h2>
       <p>
-        We use essential cookies to keep you signed in and to process payments. Analytics run only
-        if you accept them, and you can change your choice at any time using{' '}
+        We use essential cookies to keep you signed in and to process payments. Analytics cookies
+        run only if you accept them in the UK, the European Union and Quebec, and elsewhere unless
+        you turn them off. You can change your choice at any time using{' '}
         <strong>Cookie settings</strong> in the footer. Details are in our{' '}
         <Link href="/cookie-policy">Cookie Policy</Link>.
       </p>
