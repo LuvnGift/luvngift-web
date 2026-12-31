@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Download, MapPin, Phone, MessageSquare } from 'lucide-react';
 import { useOrder } from '@/hooks/use-orders';
-import { useDeliveryWindow } from '@/hooks/use-subscriptions';
-import { formatDeliveryDates, formatMoney, shortId } from '@luvngift/shared';
+import { formatMoney, promisedDelivery, shortId } from '@luvngift/shared';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { OrderTimeline } from '@/components/orders/order-timeline';
 import { Button } from '@/components/ui/button';
@@ -32,7 +31,6 @@ export default function OrderDetailPage({ params }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { data: order, isLoading, isError } = useOrder(id);
-  const { data: deliveryWindow } = useDeliveryWindow();
 
   // Show success toast and strip sensitive Stripe params from URL
   useEffect(() => {
@@ -63,6 +61,9 @@ export default function OrderDetailPage({ params }: Props) {
 
   const money = (amount: number) => formatMoney(amount, order.currency);
   const quoteStatus = (order as { quoteStatus?: QuoteStatus | null }).quoteStatus ?? null;
+  // The buyer's own date, else the window recorded when the order was placed.
+  const promised = promisedDelivery(order);
+  const expected = promised?.label ?? null;
   const subtotal = money(order.subtotal);
   const tax = money(order.tax);
   const total = money(order.total);
@@ -120,7 +121,7 @@ export default function OrderDetailPage({ params }: Props) {
           {!quoteStatus && <OrderMessages orderId={order.id} />}
 
           {/* Expected delivery — hidden once it's actually arrived */}
-          {(order as any).preferredDeliveryDate &&
+          {expected &&
             !(order as any).deliveryProofUrl &&
             order.status !== 'DELIVERED' &&
             order.status !== 'CANCELLED' &&
@@ -130,15 +131,11 @@ export default function OrderDetailPage({ params }: Props) {
                   <CardTitle className="text-base">Expected delivery</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm font-medium">
-                    {formatDeliveryDates(
-                      (order as any).preferredDeliveryDate,
-                      deliveryWindow?.windowDays ?? 0,
-                    )}
-                  </p>
+                  <p className="text-sm font-medium">{expected}</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    We promise a range rather than a single day — you&apos;ll get a photo the
-                    moment it arrives.
+                    {promised?.kind === 'CHOSEN'
+                      ? 'The date you asked for. You’ll get a photo the moment it arrives.'
+                      : 'We promise a range rather than a single day: you’ll get a photo the moment it arrives.'}
                   </p>
                 </CardContent>
               </Card>
