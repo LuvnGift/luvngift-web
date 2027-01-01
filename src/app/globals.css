@@ -3,8 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * One palette for every page (2026-12-31). The canvas is a warm cream
+   * (#F7F4EF); cards, dialogs, menus and form fields are white on top of it;
+   * an alternating section band is a slightly deeper cream (--muted). Greys are
+   * warm so they sit with the rose brand colour. Pages never set their own
+   * background colour: use bg-background, bg-card, or the .hero-band and
+   * .section-band classes below.
+   */
   :root {
-    --background: 0 0% 100%;
+    --background: 38 33% 95%;
     --foreground: 224 15% 12%;
 
     --card: 0 0% 100%;
@@ -20,8 +28,9 @@
     --secondary: 346 30% 95%;
     --secondary-foreground: 346 50% 30%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 35 27% 91%;
+    /* 40% lightness keeps small text above WCAG AA (4.5:1) on the cream. */
+    --muted-foreground: 30 8% 40%;
 
     --accent: 346 30% 95%;
     --accent-foreground: 346 50% 30%;
@@ -29,8 +38,8 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
+    --border: 35 18% 86%;
+    --input: 35 18% 82%;
     --ring: 346 77% 49%;
 
     --radius: 0.5rem;
@@ -73,5 +82,17 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer components {
+  /* The top band of a page. Every hero uses this, so they all match. */
+  .hero-band {
+    @apply bg-gradient-to-br from-primary/5 via-background to-secondary/40;
+  }
+
+  /* An alternating full-width band between sections. */
+  .section-band {
+    @apply bg-muted/60;
   }
 }

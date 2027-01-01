@@ -82,12 +82,12 @@ export default async function HomePage() {
 
 			<main id="main-content" className="flex-1">
 				{/* Hero */}
-				<section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/30 py-14 md:py-20">
+				<section className="relative overflow-hidden hero-band py-14 md:py-20">
 					<div className="container mx-auto px-4">
 						<div className="grid items-center gap-10 lg:grid-cols-2">
 							{/* Copy */}
 							<div className="text-center lg:text-left">
-								<div className="inline-flex items-center gap-2 rounded-full border bg-background px-4 py-1.5 text-sm text-muted-foreground mb-5 shadow-sm">
+								<div className="inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground mb-5 shadow-sm">
 									<Star className="h-3.5 w-3.5 text-primary fill-primary" />
 									Delivering joy from the diaspora to Nigeria
 								</div>
@@ -198,7 +198,7 @@ export default async function HomePage() {
 				<Separator />
 
 				{/* Shop by occasion */}
-				<section className="py-16 bg-muted/30">
+				<section className="py-16 section-band">
 					<div className="container mx-auto px-4">
 						<div className="flex items-center justify-between mb-8">
 							<div>

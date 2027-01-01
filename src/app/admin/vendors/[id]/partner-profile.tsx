@@ -30,7 +30,7 @@ import {
 } from '@/hooks/use-partners';
 import { AdjustmentCard, BankDetailsCard, PaymentHistoryCard } from './partner-bank';
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
+const SELECT = 'h-9 rounded-md border border-input bg-card px-2 text-sm';
 
 export function PartnerProfilePanel({ vendorId }: { vendorId: string }) {
   const { data, isLoading } = usePartnerProfile(vendorId);

@@ -36,7 +36,7 @@ export default function FaqPage() {
 
       <main id="main-content" className="flex-1">
         {/* Hero */}
-        <section className="bg-gradient-to-br from-primary/5 via-background to-secondary/30 py-20">
+        <section className="hero-band py-20">
           <div className="container mx-auto px-4 text-center max-w-3xl">
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
               Frequently asked questions
@@ -56,7 +56,7 @@ export default function FaqPage() {
         </section>
 
         {/* CTA */}
-        <section className="py-16 bg-muted/30">
+        <section className="py-16 section-band">
           <div className="container mx-auto px-4 text-center max-w-2xl">
             <h2 className="text-2xl font-bold mb-3">Still have a question?</h2>
             <p className="text-muted-foreground mb-6">

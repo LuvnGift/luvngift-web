@@ -248,7 +248,7 @@ function CategoryRow({
             <>
               <span>Move its {count} item{count === 1 ? '' : 's'} to</span>
               <Select value={moveToId} onValueChange={setMoveToId}>
-                <SelectTrigger className="h-8 w-48 bg-background">
+                <SelectTrigger className="h-8 w-48 bg-card">
                   <SelectValue placeholder="Choose a category" />
                 </SelectTrigger>
                 <SelectContent>

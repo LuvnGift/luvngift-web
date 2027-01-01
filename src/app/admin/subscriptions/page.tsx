@@ -29,7 +29,7 @@ const KIND_LABEL: Record<PlanKind, string> = {
 };
 const FILTER_KEYS = ['status', 'planId', 'vendorId', 'q', 'billing', 'kind', 'notStarted'] as const;
 const PAGE_SIZE = 25;
-const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
+const selectClass = 'h-9 rounded-md border border-input bg-card px-2 text-sm';
 
 export default function AdminSubscriptionsPage() {
   return (

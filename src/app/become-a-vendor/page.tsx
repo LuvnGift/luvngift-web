@@ -43,9 +43,9 @@ export default function BecomeAVendorPage() {
 
       <main id="main-content" className="flex-1">
         {/* Hero */}
-        <section className="bg-gradient-to-br from-primary/10 via-background to-secondary/30 py-20 md:py-24">
+        <section className="hero-band py-20 md:py-24">
           <div className="container mx-auto max-w-3xl px-4 text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border bg-background px-4 py-1.5 text-sm text-muted-foreground shadow-sm">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground shadow-sm">
               <Store className="h-3.5 w-3.5 text-primary" />
               For hamper &amp; gift businesses in Nigeria
             </div>
@@ -87,7 +87,7 @@ export default function BecomeAVendorPage() {
         </section>
 
         {/* How it works */}
-        <section className="border-y bg-muted/30 py-16">
+        <section className="border-y section-band py-16">
           <div className="container mx-auto px-4">
             <h2 className="mb-12 text-center text-2xl font-bold md:text-3xl">How it works</h2>
             <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

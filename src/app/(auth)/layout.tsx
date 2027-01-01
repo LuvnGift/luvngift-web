@@ -8,8 +8,9 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    // A warm off-white behind the white card, so the form reads as one panel.
-    <div className="min-h-screen flex flex-col bg-[#f7f4ef] dark:bg-background">
+    // The site-wide cream canvas sits behind the white card, so the form reads
+    // as one panel.
+    <div className="min-h-screen flex flex-col">
       {/* On large screens the logo sits inside the card (AuthCard), saving a row. */}
       <header className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 lg:hidden">
         <Link href="/" className="flex items-center w-fit">
