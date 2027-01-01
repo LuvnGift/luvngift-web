@@ -55,7 +55,7 @@ export default function AboutPage() {
 
       <main id="main-content" className="flex-1">
         {/* Hero */}
-        <section className="bg-gradient-to-br from-primary/5 via-background to-secondary/30 py-24">
+        <section className="hero-band py-24">
           <div className="container mx-auto px-4 text-center max-w-3xl">
             <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 mb-6 mx-auto">
               <Gift className="h-7 w-7 text-primary" />
@@ -92,7 +92,7 @@ export default function AboutPage() {
         <Separator />
 
         {/* Values */}
-        <section className="py-20 bg-muted/30">
+        <section className="py-20 section-band">
           <div className="container mx-auto px-4">
             <h2 className="text-3xl font-bold text-center mb-12">What we stand for</h2>
             <div className="grid sm:grid-cols-2 gap-8 max-w-3xl mx-auto">

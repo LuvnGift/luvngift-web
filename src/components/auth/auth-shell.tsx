@@ -50,7 +50,7 @@ export const AUTH_PRIMARY_BUTTON =
 
 /** Full-width outlined button, the secondary action on auth pages. */
 export const AUTH_SECONDARY_BUTTON =
-  'flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-input bg-background text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60';
+  'flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-input bg-card text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60';
 
 /** For a page with one short form: a narrower card, the form centred in its column. */
 export const AUTH_NARROW = {
@@ -243,7 +243,7 @@ export function GoogleButton({ onClick }: { onClick?: () => void }) {
     <a
       href={`${apiUrl}/api/v1/auth/google`}
       onClick={onClick}
-      className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-input bg-background text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card text-sm font-semibold transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>

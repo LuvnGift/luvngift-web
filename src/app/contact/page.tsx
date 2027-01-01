@@ -22,7 +22,7 @@ export default function ContactPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
-      <main id="main-content" className="flex-1 bg-muted/30">
+      <main id="main-content" className="flex-1">
         <ContactClient />
       </main>
       <Footer />

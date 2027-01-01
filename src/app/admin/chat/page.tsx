@@ -321,7 +321,7 @@ function AdminChat() {
                 </CardContent>
 
                 {/* Sticky on mobile so the reply box survives the on-screen keyboard. */}
-                <div className="sticky bottom-0 flex gap-2 border-t bg-background p-3">
+                <div className="sticky bottom-0 flex gap-2 border-t bg-card p-3">
                   <Textarea
                     placeholder="Type a reply…"
                     value={replyText}

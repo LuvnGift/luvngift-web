@@ -185,7 +185,7 @@ export const FloatingSelect = forwardRef<HTMLSelectElement, FloatingSelectProps>
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, undefined, error, note)}
           className={cn(
-            'flex h-12 w-full rounded-lg border border-input bg-background px-2.5 pb-1.5 pt-5 text-sm ring-offset-background sm:text-[13px]',
+            'flex h-12 w-full rounded-lg border border-input bg-card px-2.5 pb-1.5 pt-5 text-sm ring-offset-card sm:text-[13px]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             error && 'border-destructive',
             className,
@@ -233,7 +233,7 @@ export const FloatingTextarea = forwardRef<HTMLTextAreaElement, FloatingTextarea
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, undefined, error, note)}
           className={cn(
-            'peer flex w-full resize-y rounded-lg border border-input bg-background px-3 pb-2 pt-6 text-sm ring-offset-background placeholder:text-transparent sm:text-[13px]',
+            'peer flex w-full resize-y rounded-lg border border-input bg-card px-3 pb-2 pt-6 text-sm ring-offset-card placeholder:text-transparent sm:text-[13px]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
             error && 'border-destructive',
             className,

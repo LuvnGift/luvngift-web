@@ -49,9 +49,9 @@ export default async function CareersPage() {
       <Navbar />
 
       <main id="main-content" className="flex-1">
-        <section className="bg-gradient-to-br from-primary/10 via-background to-secondary/30 py-16 md:py-20">
+        <section className="hero-band py-16 md:py-20">
           <div className="container mx-auto max-w-3xl px-4 text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border bg-background px-4 py-1.5 text-sm text-muted-foreground shadow-sm">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground shadow-sm">
               <Briefcase className="h-3.5 w-3.5 text-primary" />
               Careers
             </div>

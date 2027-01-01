@@ -98,7 +98,7 @@ export function MarketingOptInPrompt() {
       aria-describedby="marketing-prompt-text"
       className="fixed inset-x-4 bottom-24 z-40 print:hidden sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[380px]"
     >
-      <div className="rounded-xl border bg-background p-5 shadow-xl">
+      <div className="rounded-xl border bg-card p-5 shadow-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
             <Mail className="h-4 w-4 text-primary" aria-hidden />

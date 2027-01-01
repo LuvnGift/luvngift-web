@@ -45,7 +45,7 @@ const STATUS_STYLES: Record<SubscriptionStatus, string> = {
   ACTIVE: 'bg-green-100 text-green-800',
   PAUSED: 'bg-amber-100 text-amber-800',
   PAST_DUE: 'bg-red-100 text-red-800',
-  CANCELLED: 'bg-gray-100 text-gray-700',
+  CANCELLED: 'bg-muted text-muted-foreground',
 };
 
 const STATUS_LABELS: Record<SubscriptionStatus, string> = {
@@ -232,7 +232,7 @@ The ${formatPoints(earned)} points you earned on it will be removed when it ends
         <div className="mt-3">
           <Label className="text-xs text-muted-foreground">If something isn&apos;t available</Label>
           <select
-            className="mt-1 flex h-8 w-full max-w-xs rounded-md border border-input bg-background px-2 text-xs"
+            className="mt-1 flex h-8 w-full max-w-xs rounded-md border border-input bg-card px-2 text-xs"
             value={sub.substitutionPreference}
             disabled={updatePreference.isPending}
             onChange={(e) =>

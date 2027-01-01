@@ -118,7 +118,7 @@ export function BoxPicker({
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-16 z-10 space-y-2 rounded-lg border bg-background p-3">
+      <div className="sticky top-16 z-10 space-y-2 rounded-lg border bg-card p-3">
         <BoxMeter fill={fill} minFill={minFill} whose={whose} basket={basket} bare />
         <BoxTray items={items} picked={picked} whose={whose} onShow={showAisle} onRemove={(id) => setQty(id, 0)} />
       </div>
@@ -301,7 +301,7 @@ function PickerCard({
   return (
     <li>
       <div
-        className={`flex h-full items-start gap-3 rounded-lg border bg-background p-3 transition-colors ${chosen ? 'border-primary ring-1 ring-primary/30' : 'hover:border-foreground/30'}`}
+        className={`flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-colors ${chosen ? 'border-primary ring-1 ring-primary/30' : 'hover:border-foreground/30'}`}
       >
         <button type="button" onClick={onToggle} className="min-w-0 flex-1 text-left" aria-pressed={chosen}>
           <p className="flex items-center gap-2 text-sm font-medium">
@@ -385,7 +385,7 @@ export function BoxMeter({
   }[fill.status];
 
   return (
-    <div className={bare ? 'space-y-2' : 'sticky top-16 z-10 space-y-2 rounded-lg border bg-background p-3'}>
+    <div className={bare ? 'space-y-2' : 'sticky top-16 z-10 space-y-2 rounded-lg border bg-card p-3'}>
       <div
         className="relative h-2.5 overflow-hidden rounded-full bg-muted"
         role="meter"

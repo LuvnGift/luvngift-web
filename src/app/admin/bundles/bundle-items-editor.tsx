@@ -180,7 +180,7 @@ function SortableItemRow(props: RowProps) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded-lg border bg-background ${errors ? 'border-destructive' : ''} ${
+      className={`rounded-lg border bg-card ${errors ? 'border-destructive' : ''} ${
         isDragging ? 'relative z-10 shadow-lg ring-2 ring-primary/40' : ''
       }`}
     >

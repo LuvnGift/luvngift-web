@@ -107,7 +107,7 @@ export function AddCatalogueItems({
           <Input className="pl-8" placeholder="Search our catalogue" value={query}
             onChange={(e) => setQuery(e.target.value)} aria-label="Search items to add" />
         </div>
-        <select className="rounded-md border bg-background px-2 text-sm" value={category}
+        <select className="rounded-md border bg-card px-2 text-sm" value={category}
           onChange={(e) => setCategory(e.target.value)} aria-label="Filter by aisle">
           <option value="">All aisles</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}

@@ -34,7 +34,7 @@ import {
   type PartnerLine,
 } from '@/hooks/use-partners';
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
+const SELECT = 'h-9 rounded-md border border-input bg-card px-2 text-sm';
 const heading = 'text-xs text-muted-foreground uppercase tracking-wide font-medium';
 const toKobo = (naira: string) => Math.round(Number(naira) * 100);
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
