@@ -11,7 +11,7 @@ import { CONSENT_EVENT, getConsent, type ConsentValue } from '@/lib/cookie-conse
  *  - With no answer yet, it depends on where they are (`/api/geo` →
  *    `consentRequired`, from `analyticsConsentRequired` in shared): where a yes
  *    is required (UK, EU, Quebec, unknown) analytics stay off until they say
- *    yes; elsewhere they run, with a notice and a "Turn off" button.
+ *    yes; elsewhere they run, with a notice and a "turn analytics off" link.
  *
  * Which countries run by default is the server-only setting
  * ANALYTICS_DEFAULT_ON_COUNTRIES. Empty (the default) = every region needs a yes.

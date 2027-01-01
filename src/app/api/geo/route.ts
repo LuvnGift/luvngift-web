@@ -14,8 +14,9 @@ import {
  *
  * `consentRequired` follows `analyticsConsentRequired`: the countries in the
  * server-only setting ANALYTICS_DEFAULT_ON_COUNTRIES (e.g. "US,CA") run
- * analytics by default with a "Turn off" notice, except Quebec; everyone
- * else, and an unknown country, must say yes first. Unset = everyone.
+ * analytics by default with a notice and a "turn analytics off" link, except
+ * Quebec; everyone else, and an unknown country, must say yes first.
+ * Unset = everyone.
  */
 export const dynamic = 'force-dynamic';
 

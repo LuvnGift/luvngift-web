@@ -16,9 +16,10 @@ import { consentRequiredForRegion } from '@/lib/analytics-consent';
  *
  * Two forms, by region (`lib/analytics-consent`):
  *  - ask: where a yes is required first (UK, EU, Quebec, unknown), nothing
- *    runs until "Accept all".
- *  - notice: where analytics may run by default, it says so and offers
- *    "Turn off".
+ *    runs until "Accept all". "Reject optional" and "Accept all" must stay
+ *    equally prominent.
+ *  - notice: where analytics may run by default, it says so, offers a
+ *    "turn analytics off" link in the text, and "Continue shopping".
  *
  * Each answer is counted (per day and country, no id) through
  * /api/analytics/consent, so Admin → Sources can show how many say yes.
@@ -74,37 +75,49 @@ export function CookieConsentBanner() {
     >
       <div className="container mx-auto flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
         {mode === 'ask' ? (
-          <p className="text-sm text-muted-foreground">
-            We use essential cookies to run Luvngift. With your consent, we also use analytics
-            cookies (including Google Analytics) to see how visitors find us and use the site, and to
-            measure loading speed. See our {policy}.
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">Help us improve Luvngift</p>
+            <p className="text-sm text-muted-foreground">
+              Essential cookies keep you signed in and make checkout secure. With your permission,
+              we also use analytics, including Google Analytics, to see how visitors find us and
+              which pages help them choose a gift. We&apos;re a small team, so this tells us what to
+              fix first. No ads, and we never sell your data. See our {policy}.
+            </p>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            We use essential cookies to run Luvngift, and analytics cookies (including Google
-            Analytics) to see how visitors find us and use the site. You can turn analytics off
-            now or at any time from &ldquo;Cookie settings&rdquo;. See our {policy}.
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">How we improve Luvngift</p>
+            <p className="text-sm text-muted-foreground">
+              We use analytics, including Google Analytics, to see how visitors find us and which
+              pages help them choose a gift. No ads, and we never sell your data. You can{' '}
+              <button
+                type="button"
+                onClick={() => choose('essential')}
+                className="font-medium text-foreground underline underline-offset-2"
+              >
+                turn analytics off
+              </button>{' '}
+              now or at any time from &ldquo;Cookie settings&rdquo;. See our {policy}.
+            </p>
+          </div>
         )}
         <div className="flex shrink-0 gap-2">
           {mode === 'ask' ? (
             <>
-              <Button variant="outline" size="sm" onClick={() => choose('essential')}>
-                Reject non-essential
+              {/* Same variant and size on purpose: UK/EU regulators require
+                  rejecting to be as prominent as accepting. Never restyle
+                  one to nudge the other. */}
+              <Button size="sm" onClick={() => choose('essential')}>
+                Reject optional
               </Button>
               <Button size="sm" onClick={() => choose('all')}>
                 Accept all
               </Button>
             </>
           ) : (
-            <>
-              <Button variant="outline" size="sm" onClick={() => choose('essential')}>
-                Turn off analytics
-              </Button>
-              <Button size="sm" onClick={() => choose('all')}>
-                OK
-              </Button>
-            </>
+            <Button size="sm" onClick={() => choose('all')}>
+              Continue shopping
+            </Button>
           )}
         </div>
       </div>
