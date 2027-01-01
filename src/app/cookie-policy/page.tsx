@@ -119,8 +119,8 @@ export default function CookiePolicyPage() {
       <p>
         <strong>When they run.</strong> In the UK, the European Union, Quebec, and anywhere we
         cannot tell where you are, none of this runs until you choose <strong>Accept all</strong>.
-        In some other countries it runs from your first visit, the banner says so, and{' '}
-        <strong>Turn off analytics</strong> stops it. Either way you can change your choice at any
+        In some other countries it runs from your first visit, the banner says so, and its{' '}
+        <strong>turn analytics off</strong> link stops it. Either way you can change your choice at any
         time, and turning analytics off deletes the Google Analytics cookies and the stored
         sources above.
       </p>
