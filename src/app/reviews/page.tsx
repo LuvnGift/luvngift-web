@@ -62,7 +62,7 @@ export default async function ReviewsPage({ searchParams }: Props) {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main id="main-content" className="flex-1">
-        <section className="py-14 md:py-20 bg-gradient-to-br from-primary/5 via-background to-secondary/30">
+        <section className="py-14 md:py-20 hero-band">
           <div className="container mx-auto px-4 max-w-3xl text-center space-y-4">
             <h1 className="text-3xl md:text-4xl font-bold">Customer reviews</h1>
             <p className="text-muted-foreground">

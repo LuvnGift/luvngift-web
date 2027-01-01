@@ -149,7 +149,7 @@ export default function AdminMarketingPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search bundles or occasions"
                 aria-label="Search bundles"
-                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                className="h-9 w-full rounded-md border bg-card px-3 text-sm"
               />
               {bundlesLoading ? (
                 <Spinner />

@@ -89,7 +89,7 @@ export function ContactClient() {
             </div>
           </div>
 
-          <div className="rounded-lg border bg-background p-4 text-sm text-muted-foreground leading-relaxed">
+          <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground leading-relaxed">
             <p className="font-semibold text-foreground mb-1">Support hours</p>
             Mon – Fri: 9 am – 6 pm EST<br />
             Sat: 10 am – 2 pm EST<br />

@@ -42,7 +42,7 @@ function Entry({ entry, onOpen }: { entry: AdminNotificationView; onOpen: (e: Ad
         onClick={() => onOpen(entry)}
         className={cn(
           'flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-muted',
-          entry.isRead ? 'bg-background' : 'border-primary/30 bg-primary/5',
+          entry.isRead ? 'bg-card' : 'border-primary/30 bg-primary/5',
         )}
       >
         <span
@@ -133,7 +133,7 @@ export default function AdminNotificationsPage() {
       {isLoading ? (
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : !data?.data.length ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border bg-background py-12 text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-lg border bg-card py-12 text-sm text-muted-foreground">
           <Bell className="h-6 w-6" />
           {unreadOnly ? 'You are all caught up.' : 'Nothing here yet.'}
         </div>

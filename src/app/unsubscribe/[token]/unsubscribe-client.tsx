@@ -16,7 +16,7 @@ export function UnsubscribeClient({ token }: { token: string }) {
   const unsubscribe = useUnsubscribe(token);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md text-center">
         {status.isLoading ? (
           <CardContent className="py-12">

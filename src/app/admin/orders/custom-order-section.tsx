@@ -274,7 +274,7 @@ const naira = (kobo: number) => formatMoney(kobo, 'NGN');
 function CostProposalCard({ proposal, onUse }: { proposal: AdminCostProposal; onUse?: (subtotal: number) => void }) {
   const price = proposal.suggestedSubtotal;
   return (
-    <div className="space-y-1.5 rounded-md border bg-background p-3 text-sm">
+    <div className="space-y-1.5 rounded-md border bg-card p-3 text-sm">
       <p className="flex items-center gap-1.5 font-medium">
         <Wallet className="h-4 w-4" /> Goods cost proposed: {naira(proposal.goodsNgn)}
       </p>

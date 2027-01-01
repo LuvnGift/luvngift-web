@@ -31,7 +31,7 @@ import {
 } from '@luvngift/shared';
 
 type StateBands = FulfilmentRules['stateBands'];
-const SELECT = 'h-8 w-full rounded-md border border-input bg-background px-2 text-xs';
+const SELECT = 'h-8 w-full rounded-md border border-input bg-card px-2 text-xs';
 
 function StateBandGrid({ value, onChange }: { value: StateBands; onChange: (next: StateBands) => void }) {
   const unplaced = unplacedStates(value);
